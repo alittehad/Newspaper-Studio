@@ -131,10 +131,7 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
         return object;
       }));
 
-      if (cancelled) {
-        await canvas.dispose();
-        return;
-      }
+      if (cancelled) return;
       objects.forEach((object) => canvas.add(object));
       canvas.on("selection:created", (event: any) => {
         const id = event.selected?.[0]?.get("newspaperItemId") || null;
