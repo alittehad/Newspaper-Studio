@@ -182,7 +182,7 @@ export default function Home() {
         <div className="project-list">
           {projects.length === 0 ? <p className="empty-projects">अभी कोई प्रोजेक्ट नहीं है। ऊपर नाम लिखकर पहला अखबार बनाएँ।</p> :
             groupedProjects.map(({ project, count }) => <article className={activeProject && projectKey(activeProject) === projectKey(project) ? "project-card selected" : "project-card"} key={projectKey(project)}>
-              <button className="project-open" type="button" onClick={() => { setActiveProject(project); setLanguage(project.language || "हिंदी"); setPageSize(project.pageSize || "Broadsheet"); clearPdf(); }}>
+              <button className="project-open" type="button" onClick={() => { setActiveProject(project); setLanguage(project.language || "हिंदी"); setPageSize(project.pageSize || "Broadsheet"); setMessage(""); setError(""); clearPdf(); }}>
                 <strong>{project.newspaperName || project.name}</strong><span>{project.name} · {project.pageSize || "Broadsheet"} · {project.language || "हिंदी"}</span>
                 {count > 1 && <small className="duplicate-note">{count} समान नाम वाले रिकॉर्ड एक साथ दिखाए गए हैं</small>}
               </button>
@@ -199,7 +199,7 @@ export default function Home() {
           </div>
           <div className="designer-start">
             <div className="designer-start-copy"><span className="eyebrow">NEWSPAPER DESIGN DESK</span><h3>नया अखबार बनाना शुरू करें</h3><p>खाली पेज से शुरुआत करें या तैयार अखबार डिजाइन चुनें। खबरें, फोटो, विज्ञापन और पेज अपने हिसाब से लगाएँ।</p><button className="auth-submit" type="button" onClick={() => { setEditorMode("blank"); setEditorOpen(true); }}>+ नया अखबार डिजाइन करें</button></div>
-            <div className="designer-start-preview"><div className="mini-paper"><b>{activeProject.newspaperName}</b><i></i><strong>आज की मुख्य खबर</strong><span></span><span></span><span></span></div><div><b>तैयार लेआउट</b><small>क्लासिक · मॉडर्न · ब्रेकिंग न्यूज़ · खाली पेज</small></div></div>
+            <div className="designer-start-preview"><div className="mini-paper"><b>{activeProject.newspaperName}</b><i></i><strong>आज की मुख्य खबर</strong><span></span><span></span><span></span></div><div><b>तैयार लेआउट</b><small>17 तैयार डिजाइन: क्लासिक, मॉडर्न, लोकल न्यूज़, खेल, बिज़नेस, शिक्षा, फोटो फ्रंट पेज, रविवार विशेष और अन्य। सभी डिजाइन देखने के लिए “नया अखबार डिजाइन करें” दबाएँ।</small></div></div>
           </div>
           <div className="pdf-import-row">
             <label className="upload-panel compact-upload" htmlFor="pdf-upload"><span className="upload-icon">↑</span><strong>पुरानी PDF से शुरू करें</strong><span>अपने पुराने अखबार की PDF आयात करें</span><small>यह वैकल्पिक सुविधा है</small><input id="pdf-upload" type="file" accept="application/pdf,.pdf" onChange={(e) => handleFile(e.target.files?.[0])} /></label>
