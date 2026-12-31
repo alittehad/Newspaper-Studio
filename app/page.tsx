@@ -26,7 +26,6 @@ export default function Home() {
   const [newspaperName, setNewspaperName] = useState("");
   const [pageSize, setPageSize] = useState("Broadsheet");
   const [fileName, setFileName] = useState("");
-  const [pdfUrl, setPdfUrl] = useState("");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
   const [editorMode, setEditorMode] = useState<"blank" | "pdf">("blank");
@@ -101,15 +100,14 @@ export default function Home() {
   }
 
   function clearPdf() {
-    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    setFileName(""); setPdfFile(null); setPdfUrl(""); setEditorOpen(false); setEditorMode("blank");
+    setFileName(""); setPdfFile(null); setEditorOpen(false); setEditorMode("blank");
   }
 
   function handleFile(file?: File) {
     if (!file) return;
     if (file.type !== "application/pdf") { setError("कृपया PDF फाइल चुनें।"); return; }
     clearPdf();
-    setFileName(file.name); setPdfFile(file); setPdfUrl(URL.createObjectURL(file));
+    setFileName(file.name); setPdfFile(file);
     setError("");
   }
 
