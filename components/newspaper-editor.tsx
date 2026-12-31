@@ -131,6 +131,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   const [columns, setColumns] = useState(3);
   const [template, setTemplate] = useState("classic");
   const [draftLoaded, setDraftLoaded] = useState(false);
+  const [importedFile, setImportedFile] = useState<File | null>(file || null);
   const current = pages[pageIndex] || { items: [] };
   const selected = current.items.find((entry) => entry.id === selectedId) || null;
   const height = useMemo(() => pageHeight(size), [size]);
@@ -155,15 +156,17 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     return () => { live = false; };
   }, [userId, projectId, newspaperName, pageSize]);
 
+  useEffect(() => { setImportedFile(file || null); }, [file]);
+
   useEffect(() => {
-    if (!file) return;
+    if (!importedFile) return;
     let cancelled = false;
     async function importPdf() {
       setBusy(true); setStatus("PDF के पेज जोड़े जा रहे हैं...");
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
-        const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+        const pdf = await pdfjs.getDocument({ data: new Uint8Array(await importedFile.arrayBuffer()) }).promise;
         const imported: DesignPage[] = [];
         for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
           if (cancelled) break;
@@ -183,7 +186,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     }
     void importPdf();
     return () => { cancelled = true; };
-  }, [file]);
+  }, [importedFile]);
 
   function updateItem(id: string, patch: Partial<DesignItem>) {
     setPages((old) => old.map((pg, index) => index === pageIndex ? { ...pg, items: pg.items.map((entry) => entry.id === id ? { ...entry, ...patch } : entry) } : pg));
@@ -344,7 +347,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       <label>पेज आकार<select value={size} onChange={(e) => setSize(e.target.value)}>{Object.keys(SIZE_MM).map((v) => <option key={v}>{v}</option>)}</select></label>
       <label>लेख के कॉलम<select value={columns} onChange={(e) => setColumns(Number(e.target.value))}>{[1,2,3,4,5,6].map((v) => <option key={v} value={v}>{v} कॉलम</option>)}</select></label>
       <label>तैयार डिजाइन<select value={template} onChange={(e) => applyTemplate(e.target.value)}><option value="classic">क्लासिक अखबार</option><option value="modern">मॉडर्न अखबार</option><option value="breaking">ब्रेकिंग न्यूज़</option><option value="blank">खाली पेज</option></select></label>
-      <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept="application/pdf,.pdf" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) window.dispatchEvent(new CustomEvent("newspaper-pdf-import", { detail: picked })); }} /></label>
+      <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept="application/pdf,.pdf" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) setImportedFile(picked); }} /></label>
     </div>
     <div className="design-workspace">
       <aside className="design-sidebar">
