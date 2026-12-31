@@ -39,7 +39,7 @@ export default function Home() {
         const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#101827");g.addColorStop(1,"#7f1d2d");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);
         ctx.fillStyle="#dc263d";ctx.fillRect(0,0,1280,92);ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.fillText("ZARA NEWS",54,62);
         ctx.fillStyle="#facc15";ctx.fillRect(55,145,14,420);ctx.fillStyle="#fff";ctx.font="bold 68px Arial";ctx.fillText(scene.heading,100,245);
-        ctx.font="bold 48px Arial";const words=scene.body.split(/\\s+/);let lines:string[]=[];let line="";
+        ctx.font="bold 48px Arial";const words=scene.body.split(/\s+/);let lines:string[]=[];let line="";
         for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1050&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);
         lines.slice(0,4).forEach((v,i)=>ctx.fillText(v,100,345+i*68));
         ctx.fillStyle="#facc15";ctx.fillRect(0,650,1280,70);ctx.fillStyle="#111827";ctx.font="bold 30px Arial";ctx.fillText("खबर की पुष्टि करें • ZARA NEWS",48,696);
