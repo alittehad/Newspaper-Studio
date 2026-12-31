@@ -99,7 +99,7 @@ function makeTemplate(template: string, name: string): DesignPage {
     strip("BREAKING NEWS  •  ताज़ा खबर", "#b51f2b"),
     item("headline", "बड़ी खबर की मुख्य हेडलाइन यहाँ लिखें", 24, 153, 712, 112, { fontSize: 40 }),
     item("article", story, 24, 285, 712, 360, { columns: 4 }),
-    item("ad", "विज्ञापन स्थान", 24, 675, 712, 75 }),
+    item("ad", "विज्ञापन स्थान", 24, 675, 712, 75),
   ]);
 
   if (template === "compact") return paper([
