@@ -87,19 +87,50 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
           const count = Math.max(2, Math.min(6, entry.columns || 2));
           const gap = 12;
           const columnWidth = (entry.w - gap * (count - 1)) / count;
-          const words = (entry.text || "").split(/\s+/).filter(Boolean);
+          const fontFamily = entry.fontFamily === "serif"
+            ? '"Noto Serif Devanagari", Georgia, serif'
+            : '"Noto Sans Devanagari", Arial, sans-serif';
+          // Flow words into measured lines first, then continue the story down each column.
+          // This keeps column breaks based on line length rather than equal word counts.
+          const measureCanvas = document.createElement("canvas");
+          const measureContext = measureCanvas.getContext("2d");
+          const wrappedLines: string[] = [];
+          if (measureContext) {
+            measureContext.font = entry.fontSize + "px " + fontFamily;
+            for (const paragraph of (entry.text || "").split(/\n/)) {
+              let line = "";
+              for (const word of paragraph.split(/\s+/).filter(Boolean)) {
+                const candidate = line ? line + " " + word : word;
+                if (line && measureContext.measureText(candidate).width > columnWidth - 4) {
+                  wrappedLines.push(line);
+                  line = word;
+                } else {
+                  line = candidate;
+                }
+              }
+              if (line) wrappedLines.push(line);
+              wrappedLines.push("");
+            }
+          } else {
+            wrappedLines.push(...(entry.text || "").split(/\s+/).reduce((lines: string[], word) => {
+              const last = lines.length - 1;
+              if (last < 0 || lines[last].length > Math.floor(columnWidth / Math.max(5, entry.fontSize * 0.55))) lines.push(word);
+              else lines[last] += " " + word;
+              return lines;
+            }, []));
+          }
+          const linesPerColumn = Math.max(1, Math.ceil(wrappedLines.length / count));
           const result: any[] = [];
           for (let column = 0; column < count; column++) {
-            const from = Math.floor(words.length * column / count);
-            const to = Math.floor(words.length * (column + 1) / count);
-            const box = new fabric.Textbox(words.slice(from, to).join(" "), {
+            const columnText = wrappedLines.slice(column * linesPerColumn, (column + 1) * linesPerColumn).join("\n").trim();
+            const box = new fabric.Textbox(columnText, {
               left: entry.x + column * (columnWidth + gap),
               top: entry.y,
               width: columnWidth,
               height: entry.h,
               fontSize: entry.fontSize,
               fill: entry.color || "#202020",
-              fontFamily: entry.fontFamily === "serif" ? '"Noto Serif Devanagari", Georgia, serif' : '"Noto Sans Devanagari", Arial, sans-serif',
+              fontFamily,
               textAlign: entry.align || "left",
               splitByGrapheme: true,
               editable: false,
