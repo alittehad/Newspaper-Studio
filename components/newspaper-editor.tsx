@@ -56,33 +56,174 @@ function item(kind: Kind, text: string, x: number, y: number, w: number, h: numb
 }
 
 function makeTemplate(template: string, name: string): DesignPage {
+  const paper = (items: DesignItem[]): DesignPage => ({ items });
+  const title = item("masthead", name, 24, 14, 712, 72, { fontSize: 44, align: "center" });
+  const line = item("rule", "", 24, 94, 712, 4);
+  const strip = (text: string, background = "#1c604c") => item("section", text, 24, 108, 712, 30, { fontSize: 15, background });
+  const story = "यहाँ खबर की पूरी जानकारी लिखें। रिपोर्ट, जरूरी तथ्य, बयान और पाठकों के लिए उपयोगी जानकारी जोड़ें।";
+  const smallStory = "इस खबर का विवरण यहाँ लिखें।";
   if (template === "blank") return { items: [] };
-  if (template === "modern") return { items: [
-    item("masthead", name, 24, 18, 712, 66, { fontSize: 40, align: "left" }),
-    item("rule", "", 24, 91, 712, 5),
-    item("section", "आज की खबरें  •  विशेष रिपोर्ट  •  देश-दुनिया", 24, 105, 712, 31),
+
+  if (template === "modern") return paper([
+    item("masthead", name, 24, 18, 712, 66, { fontSize: 40, align: "left" }), line,
+    strip("आज की खबरें  •  विशेष रिपोर्ट  •  देश-दुनिया"),
     item("headline", "आज की सबसे बड़ी खबर यहाँ लिखें", 24, 151, 470, 94, { fontSize: 34 }),
     item("ad", "विज्ञापन\nआपका संदेश यहाँ", 515, 151, 220, 185),
-    item("article", "यहाँ खबर का पूरा विवरण लिखें। अपनी रिपोर्ट, तथ्य और महत्वपूर्ण जानकारी इस जगह जोड़ें।", 24, 265, 470, 470, { columns: 3 }),
-    item("article", "दूसरी खबर और उसका विवरण यहाँ लिखें।", 515, 365, 220, 245, { columns: 1, fontSize: 13 }),
-  ] };
-  if (template === "breaking") return { items: [
+    item("article", story, 24, 265, 470, 470, { columns: 3 }),
+    item("article", smallStory, 515, 365, 220, 245, { columns: 1, fontSize: 13 }),
+  ]);
+
+  if (template === "breaking") return paper([
     item("masthead", name, 24, 18, 712, 62, { fontSize: 38 }),
-    item("section", "BREAKING NEWS  •  ताज़ा खबर", 24, 92, 712, 42, { fontSize: 20, background: "#b51f2b" }),
+    strip("BREAKING NEWS  •  ताज़ा खबर", "#b51f2b"),
     item("headline", "बड़ी खबर की मुख्य हेडलाइन यहाँ लिखें", 24, 153, 712, 112, { fontSize: 40 }),
-    item("article", "यहाँ खबर का विवरण लिखें। पूरी रिपोर्ट, पृष्ठभूमि और लोगों की प्रतिक्रिया शामिल करें।", 24, 285, 712, 360, { columns: 4 }),
-    item("ad", "विज्ञापन स्थान", 24, 675, 712, 75),
-  ] };
-  return { items: [
-    item("masthead", name, 24, 14, 712, 76, { fontSize: 45 }),
-    item("rule", "", 24, 96, 712, 4),
-    item("section", "राष्ट्रीय  |  स्थानीय  |  खेल  |  व्यापार", 24, 108, 712, 28),
+    item("article", story, 24, 285, 712, 360, { columns: 4 }),
+    item("ad", "विज्ञापन स्थान", 24, 675, 712, 75 }),
+  ]);
+
+  if (template === "compact") return paper([
+    item("masthead", name, 24, 14, 712, 65, { fontSize: 42 }), line,
+    strip("आज का अंक  |  तारीख  |  शहर संस्करण", "#3e4652"),
+    item("headline", "मुख्य समाचार की बड़ी हेडलाइन", 24, 154, 420, 105, { fontSize: 36 }),
+    item("image", "मुख्य तस्वीर यहाँ जोड़ें", 465, 154, 270, 205),
+    item("article", story, 24, 275, 420, 380, { columns: 2 }),
+    item("headline", "दूसरी अहम खबर", 465, 385, 270, 55, { fontSize: 22 }),
+    item("article", smallStory, 465, 450, 270, 205, { columns: 2, fontSize: 12 }),
+  ]);
+
+  if (template === "photo") return paper([
+    item("masthead", name, 24, 14, 712, 62, { fontSize: 40 }), line,
+    strip("फोटो स्टोरी  •  आज की खास तस्वीर", "#263b55"),
+    item("image", "बड़ी मुख्य तस्वीर यहाँ जोड़ें", 24, 152, 712, 350),
+    item("headline", "तस्वीर से जुड़ी सबसे बड़ी खबर", 24, 518, 712, 82, { fontSize: 34 }),
+    item("article", story, 24, 612, 440, 280, { columns: 3 }),
+    item("article", smallStory, 485, 612, 250, 280, { columns: 2, fontSize: 13 }),
+  ]);
+
+  if (template === "local") return paper([
+    title, line, strip("आपका शहर  •  वार्ड समाचार  •  स्थानीय रिपोर्ट", "#17634f"),
+    item("headline", "शहर की सबसे बड़ी खबर यहाँ लिखें", 24, 153, 712, 78, { fontSize: 32 }),
+    item("image", "स्थानीय खबर की तस्वीर", 24, 245, 330, 205),
+    item("article", story, 370, 245, 366, 205, { columns: 2, fontSize: 13 }),
+    item("headline", "नगरपालिका और जनसमस्याएँ", 24, 472, 340, 55, { fontSize: 22 }),
+    item("article", smallStory, 24, 535, 340, 300, { columns: 2, fontSize: 13 }),
+    item("headline", "आसपास की दूसरी खबरें", 385, 472, 351, 55, { fontSize: 22 }),
+    item("article", story, 385, 535, 351, 300, { columns: 2, fontSize: 13 }),
+  ]);
+
+  if (template === "sports") return paper([
+    item("masthead", name, 24, 14, 712, 65, { fontSize: 42 }), line,
+    strip("खेल जगत  •  क्रिकेट  •  फुटबॉल  •  अन्य खेल", "#a52b2b"),
+    item("headline", "मैदान की सबसे बड़ी खबर", 24, 153, 712, 75, { fontSize: 38 }),
+    item("image", "मैच की मुख्य तस्वीर", 24, 240, 420, 260),
+    item("article", story, 465, 240, 271, 260, { columns: 2, fontSize: 13 }),
+    item("headline", "मैच का पूरा हाल", 24, 520, 330, 55, { fontSize: 23 }),
+    item("article", smallStory, 24, 585, 330, 260, { columns: 2 }),
+    item("headline", "स्कोर और अपडेट", 375, 520, 361, 55, { fontSize: 23 }),
+    item("ad", "खेल विज्ञापन स्थान", 375, 585, 361, 125),
+  ]);
+
+  if (template === "business") return paper([
+    item("masthead", name, 24, 14, 712, 65, { fontSize: 40, align: "left" }), line,
+    strip("व्यापार  •  बाजार  •  अर्थव्यवस्था", "#263b55"),
+    item("headline", "बाजार और कारोबार की बड़ी खबर", 24, 153, 712, 82, { fontSize: 34 }),
+    item("article", story, 24, 248, 440, 390, { columns: 3 }),
+    item("ad", "व्यापार विज्ञापन\nअपना विज्ञापन यहाँ लगाएँ", 485, 248, 250, 150),
+    item("headline", "आज का बाजार", 485, 418, 250, 48, { fontSize: 21 }),
+    item("article", smallStory, 485, 475, 250, 163, { columns: 2, fontSize: 12 }),
+    item("section", "नौकरी  |  कारोबार  |  निवेश  |  तकनीक", 24, 662, 712, 32, { background: "#263b55" }),
+  ]);
+
+  if (template === "education") return paper([
+    title, line, strip("शिक्षा  •  परीक्षा  •  करियर  •  युवा", "#24618a"),
+    item("headline", "शिक्षा जगत की मुख्य खबर", 24, 153, 712, 78, { fontSize: 34 }),
+    item("image", "स्कूल / कॉलेज की तस्वीर", 24, 244, 300, 190),
+    item("article", story, 340, 244, 396, 190, { columns: 2, fontSize: 13 }),
+    item("headline", "परीक्षा और परिणाम", 24, 455, 340, 52, { fontSize: 22 }),
+    item("article", smallStory, 24, 515, 340, 270, { columns: 2 }),
+    item("headline", "करियर मार्गदर्शन", 385, 455, 351, 52, { fontSize: 22 }),
+    item("article", story, 385, 515, 351, 270, { columns: 2 }),
+  ]);
+
+  if (template === "entertainment") return paper([
+    item("masthead", name, 24, 14, 712, 65, { fontSize: 40 }), line,
+    strip("मनोरंजन  •  सिनेमा  •  टीवी  •  संस्कृति", "#642d69"),
+    item("image", "फिल्म / कलाकार की तस्वीर", 24, 152, 712, 310),
+    item("headline", "मनोरंजन की बड़ी खबर यहाँ लिखें", 24, 476, 712, 80, { fontSize: 34 }),
+    item("article", story, 24, 568, 440, 290, { columns: 3 }),
+    item("article", smallStory, 485, 568, 250, 290, { columns: 2 }),
+  ]);
+
+  if (template === "editorial") return paper([
+    item("masthead", name, 24, 14, 712, 66, { fontSize: 43 }), line,
+    strip("संपादकीय  •  विचार  •  आपकी राय", "#343b44"),
+    item("headline", "आज का संपादकीय शीर्षक", 24, 153, 712, 90, { fontSize: 36, align: "center" }),
+    item("article", "यहाँ संपादकीय लेख लिखें। अपना विचार, तर्क, तथ्य और निष्कर्ष विस्तार से लिखें।", 72, 260, 616, 420, { columns: 2, fontSize: 16, fontFamily: "serif" }),
+    item("rule", "", 72, 700, 616, 3),
+    item("headline", "पाठकों की राय", 72, 720, 250, 48, { fontSize: 22 }),
+    item("article", smallStory, 72, 775, 616, 145, { columns: 3, fontSize: 13 }),
+  ]);
+
+  if (template === "sunday") return paper([
+    item("masthead", name, 24, 14, 712, 70, { fontSize: 46, align: "center" }), line,
+    strip("रविवार विशेष  •  फीचर  •  जीवनशैली  •  संस्कृति", "#7b5731"),
+    item("headline", "इस रविवार की खास कवर स्टोरी", 24, 153, 712, 90, { fontSize: 36 }),
+    item("image", "कवर स्टोरी की तस्वीर", 24, 252, 430, 290),
+    item("article", story, 475, 252, 261, 290, { columns: 2, fontSize: 13 }),
+    item("headline", "खास लेख और रोचक खबरें", 24, 560, 712, 55, { fontSize: 25 }),
+    item("article", story, 24, 625, 712, 245, { columns: 4 }),
+  ]);
+
+  if (template === "classified") return paper([
+    item("masthead", name, 24, 14, 712, 66, { fontSize: 42 }), line,
+    strip("विज्ञापन  •  कारोबार  •  नौकरी  •  प्रॉपर्टी", "#555555"),
+    item("headline", "विज्ञापन और क्लासीफाइड", 24, 153, 712, 64, { fontSize: 31, align: "center" }),
+    item("ad", "नौकरी के विज्ञापन\nअपना विज्ञापन यहाँ लिखें", 24, 235, 345, 170),
+    item("ad", "प्रॉपर्टी विज्ञापन\nअपना विज्ञापन यहाँ लिखें", 391, 235, 345, 170),
+    item("ad", "व्यापार और सेवाएँ\nअपना विज्ञापन यहाँ लिखें", 24, 425, 345, 170),
+    item("ad", "विवाह / अन्य सूचना\nअपना विज्ञापन यहाँ लिखें", 391, 425, 345, 170),
+    item("ad", "आपका बड़ा विज्ञापन यहाँ", 24, 615, 712, 135),
+  ]);
+
+  if (template === "marathi") return paper([
+    item("masthead", name, 24, 14, 712, 70, { fontSize: 43 }), line,
+    strip("महाराष्ट्र  •  स्थानिक बातम्या  •  देश-विदेश"),
+    item("headline", "आजची प्रमुख बातमी येथे लिहा", 24, 153, 712, 82, { fontSize: 34 }),
+    item("image", "मुख्य बातमीचा फोटो", 24, 247, 330, 210),
+    item("article", "येथे बातमीचा संपूर्ण तपशील लिहा. महत्त्वाची माहिती आणि प्रतिक्रिया जोडा.", 370, 247, 366, 300, { columns: 2, fontSize: 14 }),
+    item("headline", "दुसरी महत्त्वाची बातमी", 24, 480, 330, 52, { fontSize: 22 }),
+    item("article", "या बातमीचा तपशील येथे लिहा.", 24, 540, 330, 220, { columns: 2 }),
+  ]);
+
+  if (template === "gujarati") return paper([
+    item("masthead", name, 24, 14, 712, 70, { fontSize: 43 }), line,
+    strip("ગુજરાત  •  સ્થાનિક સમાચાર  •  દેશ-વિદેશ", "#17634f"),
+    item("headline", "આજના મુખ્ય સમાચાર અહીં લખો", 24, 153, 712, 82, { fontSize: 34 }),
+    item("image", "મુખ્ય સમાચારનો ફોટો", 24, 247, 330, 210),
+    item("article", "સમાચારની સંપૂર્ણ વિગતો અહીં લખો. મહત્વની માહિતી અને પ્રતિભાવો ઉમેરો.", 370, 247, 366, 300, { columns: 2, fontSize: 14 }),
+    item("headline", "બીજા મહત્વના સમાચાર", 24, 480, 330, 52, { fontSize: 22 }),
+    item("article", "આ સમાચારની વિગતો અહીં લખો.", 24, 540, 330, 220, { columns: 2 }),
+  ]);
+
+  if (template === "english") return paper([
+    item("masthead", name, 24, 14, 712, 70, { fontSize: 44 }), line,
+    strip("NATIONAL  |  LOCAL  |  WORLD  |  BUSINESS", "#253e59"),
+    item("headline", "Write the main headline of today's edition", 24, 153, 712, 82, { fontSize: 34 }),
+    item("image", "Add the lead news photograph", 24, 247, 330, 210),
+    item("article", "Write the complete news report here. Add facts, quotes and important details for your readers.", 370, 247, 366, 300, { columns: 2, fontSize: 14 }),
+    item("headline", "More top stories", 24, 480, 330, 52, { fontSize: 22 }),
+    item("article", "Write another news report here.", 24, 540, 330, 220, { columns: 2 }),
+  ]);
+
+  // Classic newspaper layout
+  return paper([
+    title, line, strip("राष्ट्रीय  |  स्थानीय  |  खेल  |  व्यापार"),
     item("headline", "आज की मुख्य खबर की हेडलाइन", 24, 151, 712, 82, { fontSize: 33 }),
     item("article", "खबर की शुरुआत यहाँ लिखें। महत्वपूर्ण जानकारी, बयान और रिपोर्ट का पूरा विवरण यहाँ लिखें।", 24, 247, 440, 430, { columns: 3 }),
     item("ad", "विज्ञापन\nअपना विज्ञापन यहाँ लगाएँ", 485, 247, 250, 155),
     item("headline", "दूसरी खबर की हेडलाइन", 485, 426, 250, 58, { fontSize: 21 }),
     item("article", "दूसरी खबर का विवरण यहाँ लिखें।", 485, 495, 250, 180, { columns: 2, fontSize: 12 }),
-  ] };
+  ]);
 }
 
 function wrapText(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
@@ -368,7 +509,11 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       <label>अखबार का नाम<input value={name} onChange={(e) => updateName(e.target.value)} /></label>
       <label>पेज आकार<select value={size} onChange={(e) => setSize(e.target.value)}>{Object.keys(SIZE_MM).map((v) => <option key={v}>{v}</option>)}</select></label>
       <label>लेख के कॉलम<select value={columns} onChange={(e) => setColumns(Number(e.target.value))}>{[1,2,3,4,5,6].map((v) => <option key={v} value={v}>{v} कॉलम</option>)}</select></label>
-      <label>तैयार डिजाइन<select value={template} onChange={(e) => applyTemplate(e.target.value)}><option value="classic">क्लासिक अखबार</option><option value="modern">मॉडर्न अखबार</option><option value="breaking">ब्रेकिंग न्यूज़</option><option value="blank">खाली पेज</option></select></label>
+      <label>तैयार अखबार टेम्पलेट<select value={template} onChange={(e) => applyTemplate(e.target.value)}>
+        <optgroup label="आम अखबार"><option value="classic">क्लासिक अखबार</option><option value="modern">मॉडर्न अखबार</option><option value="compact">कॉम्पैक्ट अखबार</option><option value="breaking">ब्रेकिंग न्यूज़</option><option value="photo">फोटो मुख्य पेज</option><option value="blank">खाली पेज</option></optgroup>
+        <optgroup label="समाचार श्रेणी"><option value="local">लोकल / शहर समाचार</option><option value="sports">खेल समाचार</option><option value="business">बिज़नेस / व्यापार</option><option value="education">शिक्षा / करियर</option><option value="entertainment">मनोरंजन</option><option value="editorial">संपादकीय / विचार</option><option value="sunday">रविवार विशेष</option><option value="classified">विज्ञापन / क्लासीफाइड</option></optgroup>
+        <optgroup label="भाषा आधारित"><option value="marathi">मराठी अखबार</option><option value="gujarati">ગુજરાતી અખબાર</option><option value="english">English Newspaper</option></optgroup>
+      </select></label>
       <label>प्रिंट स्टाइल<select value={colorMode} onChange={(e) => setColorMode(e.target.value as "color" | "mono")}><option value="color">रंगीन अखबार</option><option value="mono">सादा / ब्लैक-एंड-व्हाइट</option></select></label>
       <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept="application/pdf,.pdf" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) setImportedFile(picked); }} /></label>
     </div>
