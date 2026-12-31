@@ -60,15 +60,17 @@ export default function VideoTrimmer({ onExport }: Props) {
     setError("");
     setStatus("क्लिप तैयार हो रहा है… इस दौरान टैब खुला रखें।");
     const chunks: BlobPart[] = [];
-    let recorder: MediaRecorder;
+    let recorder: MediaRecorder | null = null;
     try {
       video.pause();
-      video.currentTime = start;
-      await new Promise<void>((resolve, reject) => {
-        const timer = window.setTimeout(() => reject(new Error("वीडियो seek नहीं हो पाया।")), 10000);
-        const ready = () => { window.clearTimeout(timer); video.removeEventListener("seeked", ready); resolve(); };
-        video.addEventListener("seeked", ready, { once: true });
-      });
+      if (Math.abs(video.currentTime - start) > 0.05) {
+        await new Promise<void>((resolve, reject) => {
+          const timer = window.setTimeout(() => reject(new Error("वीडियो seek नहीं हो पाया।")), 10000);
+          const ready = () => { window.clearTimeout(timer); video.removeEventListener("seeked", ready); resolve(); };
+          video.addEventListener("seeked", ready, { once: true });
+          video.currentTime = start;
+        });
+      }
       recorder = new MediaRecorder(stream, { mimeType: mime });
       recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       const finished = new Promise<Blob>((resolve, reject) => {
@@ -96,8 +98,9 @@ export default function VideoTrimmer({ onExport }: Props) {
       setStatus("ट्रिम किया हुआ WebM क्लिप तैयार है और अपलोड फॉर्म में चुन लिया गया है।");
     } catch (e) {
       setError(e instanceof Error ? e.message : "वीडियो ट्रिम नहीं हो पाया।");
-      if (typeof recorder!=="undefined" && recorder.state !== "inactive") recorder.stop();
+      if (recorder && recorder.state !== "inactive") recorder.stop();
     } finally {
+      stream.getTracks().forEach(track => track.stop());
       setBusy(false);
     }
   }
