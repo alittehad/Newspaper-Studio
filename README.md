@@ -11,11 +11,14 @@ A YouTube creator workspace built with Next.js 15. The first implementation focu
 - Resumable video upload directly from the browser to YouTube
 - Title, description, tags and public/unlisted/private visibility
 - Scheduled publishing and disconnect control
+- Template-based Hindi, Urdu and English script drafts (not AI-generated)
+- Browser-side 1280 × 720 PNG thumbnail maker
+- Basic browser video trimming with WebM export (browser support and memory limits apply)
 - Modular structure for later Facebook and Instagram integrations
 
 ## Not implemented yet
 
-AI script generation, AI voice, automatic video editing/rendering, thumbnail generation, unattended topic research and recurring background auto-publishing are not active in this first version. The dashboard labels these as roadmap items. Upload and scheduling currently require the user to select a finished video and enter its metadata.
+Actual AI script generation, AI voice, advanced multi-clip editing/rendering, captions, music mixing, unattended topic research and recurring background auto-publishing are not active. The script tool is a fill-in template, not an AI model. The thumbnail maker is a local canvas tool, and the trimmer uses browser MediaRecorder to export WebM; compatibility and memory vary by device. Upload and scheduling require the user to select a video and enter its metadata.
 
 ## Google / YouTube setup
 
