@@ -819,6 +819,24 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     setName(value);
     setPages((old) => old.map((pg) => ({ ...pg, items: pg.items.map((entry) => entry.kind === "masthead" && entry.y < 110 ? { ...entry, text: value } : entry) })));
   }
+  function changePageSize(value: string) {
+    if (value === size || !SIZE_MM[value]) return;
+    const oldHeight = pageHeight(size);
+    const nextHeight = pageHeight(value);
+    const ratio = nextHeight / oldHeight;
+    setPages((old) => old.map((pg) => ({
+      ...pg,
+      items: pg.items.map((entry) => ({
+        ...entry,
+        y: Math.round(entry.y * ratio),
+        h: Math.max(2, Math.round(entry.h * ratio)),
+      })),
+    })));
+    setSize(value);
+    setSelectedId(null);
+    setStatus("पेज आकार बदला गया और सभी पेजों का लेआउट नए आकार के अनुसार समायोजित किया गया।");
+  }
+
   function newPage() {
     const pageTemplate = template.startsWith("edition-") ? { items: [], label: "नया पेज " + (pages.length + 1) } : makeTemplate(template, name);
     setPages((old) => [...old, pageTemplate]);
@@ -970,7 +988,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     </div>
     <div className="design-settings">
       <label>अखबार का नाम<input value={name} onChange={(e) => updateName(e.target.value)} /></label>
-      <label>पेज आकार<select value={size} onChange={(e) => setSize(e.target.value)}>{Object.keys(SIZE_MM).map((v) => <option key={v}>{v}</option>)}</select></label>
+      <label>पेज आकार<select value={size} onChange={(e) => changePageSize(e.target.value)}>{Object.keys(SIZE_MM).map((v) => <option key={v}>{v}</option>)}</select></label>
       <label>लेख के कॉलम<select value={columns} onChange={(e) => setColumns(Number(e.target.value))}>{[1,2,3,4,5,6].map((v) => <option key={v} value={v}>{v} कॉलम</option>)}</select></label>
       <label>तैयार अखबार टेम्पलेट<select value={template} onChange={(e) => applyTemplate(e.target.value)}>
         <optgroup label="आम अखबार"><option value="classic">क्लासिक अखबार</option><option value="modern">मॉडर्न अखबार</option><option value="compact">कॉम्पैक्ट अखबार</option><option value="breaking">ब्रेकिंग न्यूज़</option><option value="photo">फोटो मुख्य पेज</option><option value="blank">खाली पेज</option></optgroup>
