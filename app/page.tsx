@@ -77,6 +77,21 @@ export default function Home() {
     }
   }
 
+  async function handleGoogleLogin() {
+    setBusy(true);
+    setAuthError("");
+    try {
+      const { error } = await createClient().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) throw error;
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "Google से लॉगिन शुरू नहीं हो पाया।");
+      setBusy(false);
+    }
+  }
+
   async function handleSignOut() {
     const { error } = await createClient().auth.signOut();
     if (error) setAuthError(error.message);
@@ -158,6 +173,10 @@ export default function Home() {
             <div className="eyebrow">NEWSPAPER STUDIO ACCOUNT</div>
             <h2 id="auth-title">{authMode === "signup" ? "नया अकाउंट बनाएँ" : authMode === "reset" ? "पासवर्ड रीसेट करें" : "अपने अकाउंट में लॉगिन करें"}</h2>
             <p className="auth-intro">अपने अखबार के काम को अपने अकाउंट से जोड़ें।</p>
+            <button className="google-login-button" type="button" onClick={handleGoogleLogin} disabled={busy}>
+              <span className="google-g">G</span> Google से लॉगिन करें
+            </button>
+            <div className="auth-divider"><span>या ईमेल से लॉगिन करें</span></div>
             <form onSubmit={handleAuth}>
               <label htmlFor="auth-email">ईमेल</label>
               <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="आपका ईमेल" />
