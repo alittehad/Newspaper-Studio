@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, type User } from "firebase/auth";
 import { collection, addDoc, onSnapshot, orderBy, query, serverTimestamp, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { firebaseAuth, firestoreDb } from "@/utils/firebase/client";
-import PdfDocumentPreview from "@/components/pdf-document-preview";
+import NewspaperEditor from "@/components/newspaper-editor";
 
 type NewspaperProject = {
   id: string;
@@ -28,6 +28,7 @@ export default function Home() {
   const [fileName, setFileName] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -100,7 +101,7 @@ export default function Home() {
 
   function clearPdf() {
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    setFileName(""); setPdfFile(null); setPdfUrl("");
+    setFileName(""); setPdfFile(null); setPdfUrl(""); setEditorOpen(false);
   }
 
   function handleFile(file?: File) {
@@ -169,8 +170,9 @@ export default function Home() {
           </div>
           <label className="upload-panel" htmlFor="pdf-upload"><span className="upload-icon">↑</span><strong>इस प्रोजेक्ट की PDF चुनें</strong><span>पुराने अखबार की PDF खोलकर उसका प्रीव्यू देखें</span><small>केवल PDF फाइल · अभी ब्राउज़र में अस्थायी</small><input id="pdf-upload" type="file" accept="application/pdf,.pdf" onChange={(e) => handleFile(e.target.files?.[0])} /></label>
           {fileName && <div className="file-info"><div><span className="pdf-icon">PDF</span><div><strong>{fileName}</strong><small>यह PDF अभी ऑनलाइन सेव नहीं हुई है।</small></div></div><button onClick={clearPdf} type="button">हटाएँ</button></div>}
-          {pdfUrl && <div className="preview"><div className="preview-heading"><strong>PDF Preview</strong><a href={pdfUrl} target="_blank" rel="noreferrer">नई विंडो में खोलें ↗</a></div>{pdfFile && <PdfDocumentPreview file={pdfFile} />}</div>}
-          <p className="coming-note">अभी प्रोजेक्ट का नाम और सेटिंग ऑनलाइन सेव होते हैं। PDF की ऑनलाइन सेविंग, पूरी एडिटिंग और PDF एक्सपोर्ट अगले चरण में बनेंगे।</p>
+          {pdfUrl && <div className="preview"><div className="preview-heading"><strong>आपकी PDF तैयार है</strong><a href={pdfUrl} target="_blank" rel="noreferrer">मूल PDF खोलें ↗</a></div><div className="editor-launch"><p>अब इस PDF के पेज पर नए टेक्स्ट और फोटो जोड़ें, उन्हें खिसकाएँ और एडिटेड PDF डाउनलोड करें।</p><button className="auth-submit" type="button" onClick={() => setEditorOpen(true)}>अखबार एडिटर खोलें</button></div></div>}
+          {editorOpen && pdfFile && <NewspaperEditor file={pdfFile} onClose={() => setEditorOpen(false)} />}
+          <p className="coming-note">प्रोजेक्ट का नाम और सेटिंग ऑनलाइन सेव होते हैं। PDF और एडिट अभी आपके ब्राउज़र में रहते हैं; ऑनलाइन PDF स्टोरेज अभी चालू नहीं है।</p>
         </div>}
       </section>}
       {message && <p className="notice success-notice workspace" role="status">{message}</p>}
