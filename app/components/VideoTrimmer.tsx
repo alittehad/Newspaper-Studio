@@ -71,13 +71,14 @@ export default function VideoTrimmer({ onExport }: Props) {
           video.currentTime = start;
         });
       }
-      recorder = new MediaRecorder(stream, { mimeType: mime });
-      recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
+      const activeRecorder = new MediaRecorder(stream, { mimeType: mime });
+      recorder = activeRecorder;
+      activeRecorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       const finished = new Promise<Blob>((resolve, reject) => {
-        recorder.onerror = () => reject(new Error("क्लिप रिकॉर्ड नहीं हो पाया।"));
-        recorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
+        activeRecorder.onerror = () => reject(new Error("क्लिप रिकॉर्ड नहीं हो पाया।"));
+        activeRecorder.onstop = () => resolve(new Blob(chunks, { type: mime }));
       });
-      recorder.start(250);
+      activeRecorder.start(250);
       await video.play();
       await new Promise<void>((resolve, reject) => {
         const tick = () => {
