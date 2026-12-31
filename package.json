@@ -1,5 +1,5 @@
 {
-  "name": "newspaper-studio",
+  "name": "youtube-ai-studio",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -11,19 +11,7 @@
   "dependencies": {
     "next": "15.5.9",
     "react": "19.1.1",
-    "react-dom": "19.1.1",
-    "firebase": "^12.6.0",
-    "@supabase/ssr": "^0.6.1",
-    "@supabase/supabase-js": "^2.57.4",
-    "pdfjs-dist": "^4.10.38",
-    "pdf-lib": "^1.17.1",
-    "fabric": "^6.7.1",
-    "@tiptap/react": "2.11.5",
-    "@tiptap/starter-kit": "2.11.5",
-    "@tiptap/pm": "2.11.5",
-    "cropperjs": "1.6.2",
-    "pagedjs": "0.5.0",
-    "tesseract.js": "^6.0.1"
+    "react-dom": "19.1.1"
   },
   "devDependencies": {
     "@types/node": "^22",
@@ -31,7 +19,6 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.9",
-    "typescript": "^5",
-    "firebase-admin": "^13.0.2"
+    "typescript": "^5"
   }
 }

@@ -1,218 +1,49 @@
 "use client";
-
-import { useEffect, useMemo, useRef, useState } from "react";
-import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, type User } from "firebase/auth";
-import { collection, addDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, doc, updateDoc, deleteDoc } from "firebase/firestore";
-import { firebaseAuth, firestoreDb } from "@/utils/firebase/client";
-import NewspaperEditor from "@/components/newspaper-editor";
-
-type NewspaperProject = {
-  id: string;
-  name: string;
-  newspaperName: string;
-  language: string;
-  pageSize: string;
-};
-
-const languages = ["हिंदी", "English", "मराठी", "ગુજરાતી"];
-const pageSizes = ["Broadsheet", "Berliner", "Tabloid", "A4"];
-const projectKey = (project: NewspaperProject) => `${project.name.trim().toLocaleLowerCase()}::${(project.newspaperName || project.name).trim().toLocaleLowerCase()}`;
-
+import { useEffect, useRef, useState } from "react";
+import VideoTrimmer from "./components/VideoTrimmer";
+type Channel = { id: string; title: string; thumbnail?: string; subscribers?: string; views?: string; videos?: string };
+type ChannelState = { connected: boolean; channel?: Channel | null; error?: string };
 export default function Home() {
-  const [language, setLanguage] = useState("हिंदी");
-  const [user, setUser] = useState<User | null>(null);
-  const [projects, setProjects] = useState<NewspaperProject[]>([]);
-  const [activeProject, setActiveProject] = useState<NewspaperProject | null>(null);
-  const [projectName, setProjectName] = useState("");
-  const [newspaperName, setNewspaperName] = useState("");
-  const [pageSize, setPageSize] = useState("Broadsheet");
-  const [fileName, setFileName] = useState("");
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [editorMode, setEditorMode] = useState<"blank" | "pdf">("blank");
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const creatingProject = useRef(false);
-  const groupedProjects = useMemo(() => {
-    const groups = new Map<string, { project: NewspaperProject; count: number }>();
-    for (const project of projects) {
-      const key = projectKey(project);
-      const existing = groups.get(key);
-      if (existing) existing.count += 1;
-      else groups.set(key, { project, count: 1 });
-    }
-    return Array.from(groups.values());
-  }, [projects]);
-
-  useEffect(() => onAuthStateChanged(firebaseAuth, setUser), []);
-
-  useEffect(() => {
-    if (!user) {
-      setProjects([]);
-      setActiveProject(null);
-      return;
-    }
-    const projectsQuery = query(collection(firestoreDb, "users", user.uid, "projects"), orderBy("updatedAt", "desc"));
-    return onSnapshot(projectsQuery, (snapshot) => {
-      const next = snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as NewspaperProject));
-      setProjects(next);
-      setActiveProject((current) => current ? next.find((item) => item.id === current.id) ?? null : null);
-    }, (snapshotError) => setError(snapshotError.message));
-  }, [user]);
-
-  async function handleGoogleSignIn() {
-    setBusy(true); setError(""); setMessage("");
-    try {
-      const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: "select_account" });
-      await signInWithPopup(firebaseAuth, provider);
-      setMessage("Google से लॉगिन सफल रहा।");
-    } catch (e) { setError(e instanceof Error ? e.message : "Google लॉगिन पूरा नहीं हो पाया।"); }
-    finally { setBusy(false); }
-  }
-
-  async function createProject(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!user || !projectName.trim() || creatingProject.current) return;
-    creatingProject.current = true;
-    setBusy(true); setError(""); setMessage("");
-    const normalizedName = projectName.trim().toLocaleLowerCase();
-    const normalizedPaperName = (newspaperName.trim() || projectName.trim()).toLocaleLowerCase();
-    try {
-      const projectCollection = collection(firestoreDb, "users", user.uid, "projects");
-      const existingSnapshot = await getDocs(projectCollection);
-      const existing = existingSnapshot.docs
-        .map((item) => ({ id: item.id, ...item.data() } as NewspaperProject))
-        .find((item) => item.name.trim().toLocaleLowerCase() === normalizedName
-          && (item.newspaperName || item.name).trim().toLocaleLowerCase() === normalizedPaperName);
-      if (existing) {
-        setActiveProject(existing);
-        setLanguage(existing.language || language);
-        setPageSize(existing.pageSize || pageSize);
-        setProjectName(""); setNewspaperName("");
-        setMessage("इसी नाम का अखबार पहले से है। नया डुप्लिकेट नहीं बनाया गया; पुराना प्रोजेक्ट खोल दिया है।");
-        return;
-      }
-      const created = await addDoc(projectCollection, {
-        name: projectName.trim(),
-        newspaperName: newspaperName.trim() || projectName.trim(),
-        language,
-        pageSize,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-      setProjectName(""); setNewspaperName("");
-      setMessage("आपका अलग अखबार प्रोजेक्ट बन गया है।");
-      setActiveProject({ id: created.id, name: projectName.trim(), newspaperName: newspaperName.trim() || projectName.trim(), language, pageSize });
-    } catch (e) { setError(e instanceof Error ? e.message : "प्रोजेक्ट नहीं बन पाया। Firebase Firestore सेटिंग जाँचें।"); }
-    finally { creatingProject.current = false; setBusy(false); }
-  }
-
-  async function saveProjectSettings() {
-    if (!user || !activeProject) return;
-    try {
-      await updateDoc(doc(firestoreDb, "users", user.uid, "projects", activeProject.id), {
-        language, pageSize, updatedAt: serverTimestamp(),
-      });
-      setMessage("प्रोजेक्ट की सेटिंग सेव हो गई।");
-    } catch (e) { setError(e instanceof Error ? e.message : "सेटिंग सेव नहीं हुई।"); }
-  }
-
-  async function removeProject(project: NewspaperProject) {
-    if (!user || !window.confirm(`“${project.name}” प्रोजेक्ट हटाएँ?`)) return;
-    try {
-      await deleteDoc(doc(firestoreDb, "users", user.uid, "projects", project.id));
-      if (activeProject?.id === project.id) { setActiveProject(null); clearPdf(); }
-      setMessage("प्रोजेक्ट हटा दिया गया।");
-    } catch (e) { setError(e instanceof Error ? e.message : "प्रोजेक्ट नहीं हट पाया।"); }
-  }
-
-  function clearPdf() {
-    setFileName(""); setPdfFile(null); setEditorOpen(false); setEditorMode("blank");
-  }
-
-  function handleFile(file?: File) {
-    if (!file) return;
-    if (file.type !== "application/pdf") { setError("कृपया PDF फाइल चुनें।"); return; }
-    clearPdf();
-    setFileName(file.name); setPdfFile(file);
-    setError("");
-  }
-
-  async function handleSignOut() {
-    await signOut(firebaseAuth);
-    clearPdf(); setMessage("आप लॉगआउट हो गए हैं।"); setError("");
-  }
-
-  return (
-    <main className="app-shell">
-      <header className="topbar">
-        <a className="brand" href="#"><span className="brand-mark">N</span><span>Newspaper <b>Studio</b></span></a>
-        <div className="top-actions">
-          <span className="status"><i /> हर अकाउंट का अलग प्रोजेक्ट</span>
-          {user ? <div className="account-actions"><span className="account-email">{user.email}</span><button className="login-button" type="button" onClick={handleSignOut}>लॉगआउट</button></div> :
-            <button className="login-button" type="button" onClick={handleGoogleSignIn} disabled={busy}>{busy ? "कृपया प्रतीक्षा करें..." : "Google से लॉगिन"}</button>}
-        </div>
-      </header>
-
-      <section className="hero">
-        <div className="eyebrow">YOUR NEWSROOM, YOUR DESIGN</div>
-        <h1>अपना अखबार <span>बनाएँ।</span></h1>
-        <p>हर अखबार का अलग प्रोजेक्ट, अलग सेटिंग और निजी कार्यक्षेत्र।</p>
-        <div className="language-row" aria-label="भाषा चुनें">
-          {languages.map((item) => <button key={item} className={language === item ? "language active" : "language"} onClick={() => setLanguage(item)}>{item}</button>)}
-        </div>
-      </section>
-
-      {!user ? <section className="workspace"><h2>अपना निजी न्यूज़रूम खोलें</h2><p>अपने Google अकाउंट से लॉगिन करें। आपके प्रोजेक्ट उसी अकाउंट के अंदर रहेंगे।</p><button className="login-button" onClick={handleGoogleSignIn} disabled={busy}>Google से लॉगिन करें</button></section> :
-      <section className="workspace">
-        <div className="section-heading"><div><span className="step">01</span><div><h2>आपके अखबार प्रोजेक्ट</h2><p>हर प्रोजेक्ट आपके Google अकाउंट के अंदर अलग सेव होगा।</p></div></div><span className="file-tag">MY NEWSROOM</span></div>
-
-        <form className="project-form" onSubmit={createProject}>
-          <h3>नया अखबार प्रोजेक्ट बनाएँ</h3>
-          <div className="project-fields">
-            <label>प्रोजेक्ट का नाम<input value={projectName} onChange={(e) => setProjectName(e.target.value)} placeholder="जैसे: मेरा दैनिक अखबार" required maxLength={80} /></label>
-            <label>अखबार का नाम<input value={newspaperName} onChange={(e) => setNewspaperName(e.target.value)} placeholder="अखबार पर छपने वाला नाम" maxLength={80} /></label>
-            <label>पेज का आकार<select value={pageSize} onChange={(e) => setPageSize(e.target.value)}>{pageSizes.map((size) => <option key={size}>{size}</option>)}</select></label>
-            <button className="auth-submit" type="submit" disabled={busy || !projectName.trim()}>+ नया प्रोजेक्ट बनाएँ</button>
-          </div>
-        </form>
-
-        <div className="project-list">
-          {projects.length === 0 ? <p className="empty-projects">अभी कोई प्रोजेक्ट नहीं है। ऊपर नाम लिखकर पहला अखबार बनाएँ।</p> :
-            groupedProjects.map(({ project, count }) => <article className={activeProject && projectKey(activeProject) === projectKey(project) ? "project-card selected" : "project-card"} key={projectKey(project)}>
-              <button className="project-open" type="button" onClick={() => { setActiveProject(project); setLanguage(project.language || "हिंदी"); setPageSize(project.pageSize || "Broadsheet"); setMessage(""); setError(""); clearPdf(); }}>
-                <strong>{project.newspaperName || project.name}</strong><span>{project.name} · {project.pageSize || "Broadsheet"} · {project.language || "हिंदी"}</span>
-                {count > 1 && <small className="duplicate-note">{count} समान नाम वाले रिकॉर्ड एक साथ दिखाए गए हैं</small>}
-              </button>
-              <button className="project-delete" type="button" onClick={() => removeProject(project)} aria-label="प्रोजेक्ट हटाएँ">हटाएँ</button>
-            </article>)}
-        </div>
-
-        {activeProject && <div className="project-workspace">
-          <div className="section-heading"><div><span className="step">02</span><div><h2>{activeProject.newspaperName}</h2><p>यह आपका निजी प्रोजेक्ट है।</p></div></div><span className="file-tag">SELECTED PROJECT</span></div>
-          <div className="project-fields settings-fields">
-            <label>अखबार की भाषा<select value={language} onChange={(e) => setLanguage(e.target.value)}>{languages.map((item) => <option key={item}>{item}</option>)}</select></label>
-            <label>पेज का आकार<select value={pageSize} onChange={(e) => setPageSize(e.target.value)}>{pageSizes.map((size) => <option key={size}>{size}</option>)}</select></label>
-            <button className="auth-submit" type="button" onClick={saveProjectSettings}>सेटिंग सेव करें</button>
-          </div>
-          <div className="designer-start">
-            <div className="designer-start-copy"><span className="eyebrow">NEWSPAPER DESIGN DESK</span><h3>नया अखबार बनाना शुरू करें</h3><p>खाली पेज से शुरुआत करें या तैयार अखबार डिजाइन चुनें। खबरें, फोटो, विज्ञापन और पेज अपने हिसाब से लगाएँ।</p><button className="auth-submit" type="button" onClick={() => { setEditorMode("blank"); setEditorOpen(true); }}>+ नया अखबार डिजाइन करें</button></div>
-            <div className="designer-start-preview"><div className="mini-paper"><b>{activeProject.newspaperName}</b><i></i><strong>आज की मुख्य खबर</strong><span></span><span></span><span></span></div><div><b>तैयार लेआउट</b><small>25 अलग पेज डिजाइन और 5 पूरे अखबार के सेट (6–8 पेज)। मुखपृष्ठ, देश-दुनिया, शहर, व्यापार, खेल, संपादकीय, फीचर और विज्ञापन के सभी पेज एक साथ दिखेंगे।</small></div></div>
-          </div>
-          <div className="pdf-import-row">
-            <label className="upload-panel compact-upload" htmlFor="pdf-upload"><span className="upload-icon">↑</span><strong>पुरानी PDF से शुरू करें</strong><span>अपने पुराने अखबार की PDF आयात करें</span><small>यह वैकल्पिक सुविधा है</small><input id="pdf-upload" type="file" accept="application/pdf,.pdf" onChange={(e) => handleFile(e.target.files?.[0])} /></label>
-            {fileName && <div className="file-info"><div><span className="pdf-icon">PDF</span><div><strong>{fileName}</strong><small>PDF अभी इस ब्राउज़र में अस्थायी है।</small></div></div><button onClick={clearPdf} type="button">हटाएँ</button></div>}
-            {pdfFile && <button className="auth-submit import-editor-button" type="button" onClick={() => { setEditorMode("pdf"); setEditorOpen(true); }}>इस PDF को डिजाइनर में खोलें</button>}
-          </div>
-          {editorOpen && <NewspaperEditor key={editorMode + (fileName || "blank")} file={editorMode === "pdf" ? pdfFile || undefined : undefined} pageSize={pageSize} newspaperName={activeProject.newspaperName} userId={user.uid} projectId={activeProject.id} onClose={() => setEditorOpen(false)} />}
-          <p className="coming-note">डिजाइन आपके अपने प्रोजेक्ट में ऑनलाइन सेव होगा। PDF अपलोड और फोटो अभी ऐप के अंदर प्रोसेस होते हैं; बड़े मीडिया फाइलों के लिए अलग ऑनलाइन स्टोरेज अगला चरण है।</p>
-        </div>}
-      </section>}
-      {message && <p className="notice success-notice workspace" role="status">{message}</p>}
-      {error && <p className="notice error-notice workspace" role="alert">{error}</p>}
-      <footer>Newspaper Studio <span>•</span> आपका अखबार, आपकी पहचान</footer>
-    </main>
-  );
+  const [channel,setChannel]=useState<ChannelState>({connected:false}); const [checking,setChecking]=useState(true);
+  const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [tags,setTags]=useState(""); const [privacy,setPrivacy]=useState("public"); const [scheduleAt,setScheduleAt]=useState("");
+  const [video,setVideo]=useState<File|null>(null); const [uploading,setUploading]=useState(false); const [scriptTopic,setScriptTopic]=useState(""); const [scriptLanguage,setScriptLanguage]=useState("Hindi"); const [scriptTone,setScriptTone]=useState("समाचार"); const [scriptText,setScriptText]=useState(""); const [thumbHeadline,setThumbHeadline]=useState(""); const [thumbSubline,setThumbSubline]=useState("पूरी खबर देखें"); const canvasRef=useRef<HTMLCanvasElement>(null); const [progress,setProgress]=useState(0); const [message,setMessage]=useState(""); const [error,setError]=useState(""); const fileRef=useRef<HTMLInputElement>(null);
+  async function refreshChannel(){setChecking(true);try{const r=await fetch("/api/youtube/status",{cache:"no-store"});const d=await r.json();setChannel(d);if(d.error)setError(d.error);}catch{setChannel({connected:false});}finally{setChecking(false);}}
+  useEffect(()=>{refreshChannel();const p=new URLSearchParams(window.location.search);if(p.get("youtube_connected"))setMessage("YouTube चैनल सफलतापूर्वक कनेक्ट हो गया।");if(p.get("youtube_error"))setError("YouTube कनेक्शन पूरा नहीं हुआ। Google OAuth सेटिंग जाँचें।");if(p.has("youtube_connected")||p.has("youtube_error"))window.history.replaceState({},"","/");},[]);
+  useEffect(()=>{drawThumbnail();},[thumbHeadline,thumbSubline]);
+  function chooseVideo(file?:File){setError("");setMessage("");setProgress(0);if(!file){setVideo(null);return;}if(!file.type.startsWith("video/")){setVideo(null);if(fileRef.current)fileRef.current.value="";setError("कृपया मान्य वीडियो फाइल चुनें।");return;}setVideo(file);if(!title.trim())setTitle(file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," "));}
+  function createScript(){const topic=scriptTopic.trim();if(!topic){setError("पहले वीडियो का विषय लिखें।");return;}const intro=scriptTone==="समाचार"?"नमस्कार, आप देख रहे हैं हमारा न्यूज़ अपडेट।":scriptTone==="व्याख्यात्मक"?"आइए इस विषय को आसान भाषा में समझते हैं।":"नमस्कार दोस्तों! आज हम बात करेंगे एक अहम विषय की।";const label=scriptLanguage==="Urdu"?"اردو":scriptLanguage==="English"?"English":"हिंदी";setScriptText(`भाषा: ${label}\\nशैली: ${scriptTone}\\n\\n[ओपनिंग]\\n${intro}\\n\\n[मुख्य खबर]\\nआज की प्रमुख खबर है: ${topic}।\\n\\n[विवरण]\\nइस विषय से जुड़ी उपलब्ध और सत्यापित जानकारी को यहाँ क्रम से बताएं। घटना का स्थान, तारीख, संबंधित पक्षों के आधिकारिक बयान और असर स्पष्ट करें। किसी अपुष्ट दावे को तथ्य की तरह न बताएं।\\n\\n[जनता पर असर]\\nइसका आम लोगों पर क्या प्रभाव पड़ेगा और आगे किन बातों पर ध्यान देना जरूरी है, इसे सरल शब्दों में समझाएं।\\n\\n[समापन]\\nइस खबर से जुड़ी नई और पुष्ट जानकारी मिलने पर हम आपको अपडेट करेंगे। अधिक जानकारी के लिए जुड़े रहें। धन्यवाद।\\n\\n[एंकर नोट]\\nप्रकाशित करने से पहले नाम, तारीख, आंकड़े और सभी दावों की स्वतंत्र पुष्टि करें।`);setError("");}
+  function drawThumbnail(){const canvas=canvasRef.current;if(!canvas){return;}const ctx=canvas.getContext("2d");if(!ctx)return;const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#111827");g.addColorStop(1,"#8f1728");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);ctx.fillStyle="#e11d36";ctx.fillRect(0,0,1280,100);ctx.fillStyle="#fff";ctx.font="bold 48px Arial";ctx.fillText("NEWS UPDATE",60,66);ctx.fillStyle="#facc15";ctx.fillRect(60,145,18,420);ctx.fillStyle="#fff";ctx.font="bold 76px Arial";const words=(thumbHeadline.trim()||"आज की बड़ी खबर").split(/\\s+/);let lines=[],line="";for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1080&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.slice(0,3).forEach((v,i)=>ctx.fillText(v,105,260+i*105));ctx.fillStyle="#facc15";ctx.font="bold 38px Arial";ctx.fillText(thumbSubline.slice(0,55),105,625);}
+  function downloadThumbnail(){drawThumbnail();const canvas=canvasRef.current;if(!canvas)return;const a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download="youtube-thumbnail.png";a.click();}
+  async function publishVideo(e:React.FormEvent<HTMLFormElement>){e.preventDefault();if(!video){setError("पहले वीडियो फाइल चुनें।");return;}if(!channel.connected){setError("पहले अपना YouTube चैनल कनेक्ट करें।");return;}if(scheduleAt&&new Date(scheduleAt).getTime()<Date.now()+2*60_000){setError("शेड्यूल समय कम-से-कम 2 मिनट भविष्य में होना चाहिए।");return;}setUploading(true);setError("");setMessage("");setProgress(0);try{
+    const sr=await fetch("/api/youtube/upload-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,tags:tags.split(",").map(x=>x.trim()).filter(Boolean),privacyStatus:privacy,publishAt:scheduleAt?new Date(scheduleAt).toISOString():undefined,mimeType:video.type||"video/mp4",fileSize:video.size})});
+    const session=await sr.json();if(!sr.ok)throw new Error(session.error||"YouTube upload could not start.");
+    await new Promise<void>((resolve,reject)=>{const xhr=new XMLHttpRequest();xhr.open("PUT",session.uploadUrl);xhr.setRequestHeader("Content-Type",video.type||"video/mp4");xhr.upload.onprogress=(ev)=>{if(ev.lengthComputable)setProgress(Math.round(ev.loaded/ev.total*100));};xhr.onload=()=>xhr.status>=200&&xhr.status<300?resolve():reject(new Error("YouTube upload failed. फिर कोशिश करें।"));xhr.onerror=()=>reject(new Error("नेटवर्क समस्या के कारण अपलोड रुक गया।"));xhr.onabort=()=>reject(new Error("अपलोड रोक दिया गया।"));xhr.send(video);});
+    setMessage(scheduleAt?"वीडियो अपलोड हो गया और शेड्यूल कर दिया गया।":"वीडियो YouTube पर अपलोड और प्रकाशित हो गया।");setVideo(null);setTitle("");setDescription("");setTags("");setScheduleAt("");if(fileRef.current)fileRef.current.value="";refreshChannel();
+  }catch(err){setError(err instanceof Error?err.message:"वीडियो अपलोड नहीं हो पाया।");}finally{setUploading(false);}}
+  async function disconnect(){await fetch("/api/youtube/disconnect",{method:"POST"});setChannel({connected:false});setMessage("YouTube चैनल इस ब्राउज़र से डिस्कनेक्ट हो गया।");}
+  return <main className="yt-app">
+    <header className="yt-topbar"><a className="yt-brand" href="/"><span className="yt-brand-icon">▶</span><span>YouTube <b>AI Studio</b></span></a><div className="yt-top-right"><span className="yt-free-label">FREE-TIER FIRST</span><a href="https://studio.youtube.com/" target="_blank" rel="noreferrer">YouTube Studio ↗</a></div></header>
+    <section className="yt-hero"><div className="yt-eyebrow">YOUR CHANNEL, ONE SMART WORKSPACE</div><h1>YouTube का काम, <span>एक ही जगह।</span></h1><p>वीडियो अपलोड करें, जानकारी तैयार करें और अभी या तय समय पर प्रकाशित करें।</p><div className="yt-hero-pills"><span>● चैनल कनेक्शन</span><span>● वीडियो अपलोड</span><span>● शेड्यूलिंग</span></div></section>
+    <section className="yt-layout">
+      <aside className="yt-sidebar"><div className="yt-side-title">WORKSPACE</div><a className="yt-nav-item active" href="#overview">▦ <span>डैशबोर्ड</span></a><a className="yt-nav-item" href="#upload">↑ <span>वीडियो अपलोड</span></a><a className="yt-nav-item" href="#workflow">✦ <span>AI वीडियो वर्कफ़्लो</span></a><a className="yt-nav-item" href="#settings">⚙ <span>कनेक्शन सेटिंग</span></a><div className="yt-sidebar-note"><b>आगे का रोडमैप</b><p>अभी स्क्रिप्ट ड्राफ्ट, थंबनेल मेकर और बेसिक वीडियो ट्रिमर उपलब्ध हैं।</p></div></aside>
+      <div className="yt-main">
+        <div className="yt-welcome-row" id="overview"><div><div className="yt-eyebrow">CHANNEL OVERVIEW</div><h2>आपका YouTube डैशबोर्ड</h2><p>पहले चैनल कनेक्ट करें, फिर वीडियो प्रकाशित करें।</p></div><button className="yt-outline-button" onClick={refreshChannel} disabled={checking}>↻ Refresh</button></div>
+        <div className="yt-stats-grid"><article className="yt-stat-card"><span>CHANNEL STATUS</span><strong className={channel.connected?"yt-status-ok":""}>{checking?"जाँच जारी...":channel.connected?"Connected":"Not connected"}</strong><small>Google OAuth कनेक्शन</small></article><article className="yt-stat-card"><span>SUBSCRIBERS</span><strong>{channel.channel?.subscribers?Number(channel.channel.subscribers).toLocaleString("en-IN"):"—"}</strong><small>चैनल आँकड़े</small></article><article className="yt-stat-card"><span>TOTAL VIEWS</span><strong>{channel.channel?.views?Number(channel.channel.views).toLocaleString("en-IN"):"—"}</strong><small>चैनल आँकड़े</small></article><article className="yt-stat-card"><span>VIDEOS</span><strong>{channel.channel?.videos??"—"}</strong><small>कुल प्रकाशित वीडियो</small></article></div>
+        <section className="yt-panel yt-channel-panel" id="settings"><div className="yt-panel-heading"><div><span className="yt-panel-icon">▶</span><div><h3>YouTube चैनल कनेक्शन</h3><p>Google की आधिकारिक अनुमति से सुरक्षित कनेक्शन।</p></div></div><span className={channel.connected?"yt-chip connected":"yt-chip"}>{channel.connected?"CONNECTED":"NOT CONNECTED"}</span></div>
+          {channel.connected&&channel.channel?<div className="yt-connected-row">{channel.channel.thumbnail&&<img src={channel.channel.thumbnail} alt=""/>}<div><b>{channel.channel.title}</b><small>चैनल ID: {channel.channel.id}</small></div><button className="yt-outline-button" onClick={disconnect}>Disconnect</button></div>:<div className="yt-connect-cta"><p>अपना चैनल जोड़ने के बाद आप इस डैशबोर्ड से वीडियो अपलोड और शेड्यूल कर सकेंगे।</p><a className="yt-primary-button" href="/api/youtube/auth">Google से YouTube कनेक्ट करें <span>↗</span></a></div>}
+        </section>
+        <section className="yt-panel" id="upload"><div className="yt-panel-heading"><div><span className="yt-panel-icon">↑</span><div><h3>वीडियो अपलोड और प्रकाशित करें</h3><p>वीडियो फाइल चुनें, विवरण भरें और प्रकाशन का समय तय करें।</p></div></div><span className="yt-chip">DIRECT UPLOAD</span></div>
+          <form className="yt-upload-form" onSubmit={publishVideo}><label className="yt-dropzone"><input ref={fileRef} type="file" accept="video/*,.mp4,.mov,.m4v,.webm" onChange={e=>chooseVideo(e.target.files?.[0])}/><span className="yt-upload-symbol">↑</span><b>{video?video.name:"वीडियो यहाँ चुनें"}</b><small>{video?(video.size/(1024*1024)).toFixed(1)+" MB · "+video.type:"MP4, MOV, WebM वीडियो फाइल · अपलोड सीधे YouTube पर होगा"}</small><span className="yt-choose-button">वीडियो चुनें</span></label>
+            <div className="yt-form-grid"><label>वीडियो का शीर्षक<input value={title} onChange={e=>setTitle(e.target.value)} maxLength={100} required placeholder="वीडियो का शीर्षक लिखें"/></label><label>Visibility<select value={privacy} onChange={e=>setPrivacy(e.target.value)}><option value="public">Public – सभी देख सकेंगे</option><option value="unlisted">Unlisted – लिंक से</option><option value="private">Private – केवल आप</option></select></label><label className="yt-full-field">Description<textarea value={description} onChange={e=>setDescription(e.target.value)} rows={4} maxLength={5000} placeholder="वीडियो का विवरण लिखें..."/></label><label className="yt-full-field">Tags<input value={tags} onChange={e=>setTags(e.target.value)} placeholder="news, hindi, nagpur (comma से अलग करें)"/></label><label className="yt-full-field">शेड्यूल (वैकल्पिक)<input type="datetime-local" min={new Date(Date.now()+2*60_000).toISOString().slice(0,16)} value={scheduleAt} onChange={e=>setScheduleAt(e.target.value)}/><small>शेड्यूल वीडियो तय समय तक Private रहेगा और फिर Public होगा।</small></label></div>
+            {uploading&&<div className="yt-progress-wrap"><div><span>वीडियो अपलोड हो रहा है</span><b>{progress}%</b></div><div className="yt-progress"><i style={{width:progress+"%"}}/></div></div>}{message&&<div className="yt-message success">{message}</div>}{error&&<div className="yt-message error">{error}</div>}
+            <div className="yt-form-footer"><small>अपलोड शुरू करने से पहले शीर्षक और Visibility जाँच लें। YouTube API quotas लागू होंगी।</small><button className="yt-primary-button" type="submit" disabled={uploading||!channel.connected}>{uploading?"अपलोड हो रहा है...":scheduleAt?"वीडियो शेड्यूल करें":"YouTube पर प्रकाशित करें"} <span>→</span></button></div>
+          </form>
+        </section>
+        <section className="yt-panel" id="workflow"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✦</span><div><h3>वीडियो स्क्रिप्ट ड्राफ्ट</h3><p>बिना API key के विषय से शुरुआती स्क्रिप्ट तैयार करें। यह टेम्पलेट-आधारित ड्राफ्ट है, AI जनरेशन नहीं।</p></div></div><span className="yt-chip connected">AVAILABLE</span></div><div className="yt-form-grid"><label className="yt-full-field">वीडियो का विषय<input value={scriptTopic} onChange={e=>setScriptTopic(e.target.value)} placeholder="जैसे: शहर में नई सड़क परियोजना"/></label><label>भाषा<select value={scriptLanguage} onChange={e=>setScriptLanguage(e.target.value)}><option>Hindi</option><option>Urdu</option><option>English</option></select></label><label>प्रस्तुति शैली<select value={scriptTone} onChange={e=>setScriptTone(e.target.value)}><option>समाचार</option><option>व्याख्यात्मक</option><option>दोस्ताना</option></select></label></div><button type="button" className="yt-primary-button" onClick={createScript}>स्क्रिप्ट ड्राफ्ट बनाएं →</button>{scriptText&&<div className="yt-script-result"><textarea rows={13} value={scriptText} onChange={e=>setScriptText(e.target.value)}/><button type="button" className="yt-outline-button" onClick={()=>navigator.clipboard?.writeText(scriptText)}>स्क्रिप्ट कॉपी करें</button></div>}</section>
+        <section className="yt-panel"><div className="yt-panel-heading"><div><span className="yt-panel-icon">▣</span><div><h3>YouTube थंबनेल मेकर</h3><p>1280 × 720 PNG थंबनेल बनाएँ — बिना किसी paid API के।</p></div></div><span className="yt-chip connected">AVAILABLE</span></div><div className="yt-form-grid"><label className="yt-full-field">मुख्य हेडलाइन<input value={thumbHeadline} onChange={e=>setThumbHeadline(e.target.value)} maxLength={100} placeholder="आज की बड़ी खबर"/></label><label className="yt-full-field">छोटी लाइन<input value={thumbSubline} onChange={e=>setThumbSubline(e.target.value)} maxLength={55}/></label></div><canvas ref={canvasRef} width={1280} height={720} className="yt-thumb-canvas"/><button type="button" className="yt-primary-button" onClick={downloadThumbnail}>PNG थंबनेल डाउनलोड करें ↓</button></section>
+        <section className="yt-panel"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✂</span><div><h3>वीडियो ट्रिमर</h3><p>वीडियो का शुरुआती और अंतिम हिस्सा चुनकर नया क्लिप तैयार करें।</p></div></div><span className="yt-chip connected">BROWSER TOOL</span></div><VideoTrimmer onExport={(file)=>chooseVideo(file)} /></section>
+        <div className="yt-footnote">अभी: YouTube कनेक्शन, अपलोड/शेड्यूलिंग, टेम्पलेट स्क्रिप्ट ड्राफ्ट और PNG थंबनेल। वास्तविक AI जनरेशन, वीडियो रेंडरिंग और बैकग्राउंड ऑटोमेशन शामिल नहीं हैं।</div>
+      </div>
+    </section><footer className="yt-footer">YouTube AI Studio <span>•</span> बाद में इसी सिस्टम में Facebook और Instagram जोड़े जा सकेंगे।</footer>
+  </main>;
 }

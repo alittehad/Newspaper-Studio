@@ -1,0 +1,29 @@
+import { NextRequest, NextResponse } from "next/server";
+import { freshAccessToken, openTokens, setTokenCookie } from "@/utils/youtube/token";
+
+export const runtime = "nodejs";
+
+export async function GET(request: NextRequest) {
+  const value = request.cookies.get("youtube_session")?.value;
+  if (!value) return NextResponse.json({ connected: false });
+  try {
+    const tokens = await freshAccessToken(openTokens(value));
+    const channelResponse = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true", {
+      headers: { Authorization: `Bearer ${tokens.access_token}` }, cache: "no-store",
+    });
+    const data = await channelResponse.json();
+    if (!channelResponse.ok) throw new Error(data.error?.message || "Could not read YouTube channel.");
+    const channel = data.items?.[0];
+    const response = NextResponse.json({ connected: Boolean(channel), channel: channel ? {
+      id: channel.id, title: channel.snippet?.title, description: channel.snippet?.description,
+      thumbnail: channel.snippet?.thumbnails?.default?.url, subscribers: channel.statistics?.subscriberCount,
+      views: channel.statistics?.viewCount, videos: channel.statistics?.videoCount,
+    } : null });
+    setTokenCookie(response, tokens);
+    return response;
+  } catch (error) {
+    const response = NextResponse.json({ connected: false, error: error instanceof Error ? error.message : "YouTube connection needs attention." }, { status: 401 });
+    response.cookies.delete("youtube_session");
+    return response;
+  }
+}
