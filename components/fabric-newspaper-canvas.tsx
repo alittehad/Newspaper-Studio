@@ -87,7 +87,7 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
           const count = Math.max(2, Math.min(6, entry.columns || 2));
           const gap = 12;
           const columnWidth = (entry.w - gap * (count - 1)) / count;
-          const words = (entry.text || "").split(/\\s+/).filter(Boolean);
+          const words = (entry.text || "").split(/\s+/).filter(Boolean);
           const result: any[] = [];
           for (let column = 0; column < count; column++) {
             const from = Math.floor(words.length * column / count);
