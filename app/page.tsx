@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { createClient } from "@/utils/supabase/client";
+import type { User } from "@supabase/supabase-js";
 
 const languages = ["हिंदी", "English", "मराठी", "ગુજરાતી"];
 
@@ -8,6 +10,23 @@ export default function Home() {
   const [language, setLanguage] = useState("हिंदी");
   const [fileName, setFileName] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
+  const [user, setUser] = useState<User | null>(null);
+  const [authOpen, setAuthOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<"login" | "signup" | "reset">("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getUser().then(({ data }) => setUser(data.user));
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+    return () => listener.subscription.unsubscribe();
+  }, []);
 
   function handleFile(file?: File) {
     if (!file) return;
@@ -20,13 +39,61 @@ export default function Home() {
     setPdfUrl(URL.createObjectURL(file));
   }
 
+  async function handleAuth(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBusy(true);
+    setAuthError("");
+    setMessage("");
+    const supabase = createClient();
+    try {
+      if (authMode === "signup") {
+        const { data, error } = await supabase.auth.signUp({ email, password });
+        if (error) throw error;
+        if (!data.session) {
+          setMessage("आपका अकाउंट बनाने का अनुरोध सफल रहा। कृपया ईमेल में आए पुष्टि लिंक पर क्लिक करें, फिर लॉगिन करें।");
+        } else {
+          setMessage("आपका अकाउंट बन गया और आप लॉगिन हो गए हैं।");
+          setAuthOpen(false);
+        }
+      } else if (authMode === "login") {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        setMessage("लॉगिन सफल रहा।");
+        setAuthOpen(false);
+      } else {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin,
+        });
+        if (error) throw error;
+        setMessage("अगर यह ईमेल अकाउंट से जुड़ा है, तो पासवर्ड रीसेट लिंक भेज दिया गया है।");
+      }
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : "अभी यह काम पूरा नहीं हो पाया।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleSignOut() {
+    const { error } = await createClient().auth.signOut();
+    if (error) setAuthError(error.message);
+    else setMessage("आप लॉगआउट हो गए हैं।");
+  }
+
   return (
     <main className="app-shell">
       <header className="topbar">
         <a className="brand" href="#"><span className="brand-mark">N</span><span>Newspaper <b>Studio</b></span></a>
         <div className="top-actions">
           <span className="status"><i /> आपका कार्य सुरक्षित रहेगा</span>
-          <button className="login-button" type="button" onClick={() => alert("लॉगिन सुविधा अगले चरण में जोड़ी जाएगी।")}>लॉगिन</button>
+          {user ? (
+            <div className="account-actions">
+              <span className="account-email">{user.email}</span>
+              <button className="login-button" type="button" onClick={handleSignOut}>लॉगआउट</button>
+            </div>
+          ) : (
+            <button className="login-button" type="button" onClick={() => { setAuthMode("login"); setAuthOpen(true); setAuthError(""); setMessage(""); }}>लॉगिन / साइन अप</button>
+          )}
         </div>
       </header>
 
@@ -57,7 +124,7 @@ export default function Home() {
 
         {fileName && (
           <div className="file-info">
-            <div><span className="pdf-icon">PDF</span><div><strong>{fileName}</strong><small>फाइल चुनी गई</small></div></div>
+            <div><span className="pdf-icon">PDF</span><div><strong>{fileName}</strong><small>फाइल चुनी गई — अभी केवल इस ब्राउज़र में</small></div></div>
             <button onClick={() => { setFileName(""); setPdfUrl(""); }} type="button">हटाएँ</button>
           </div>
         )}
@@ -75,10 +142,39 @@ export default function Home() {
               <article><span>▧</span><b>फोटो और विज्ञापन</b><p>तस्वीरें और विज्ञापन जोड़ें।</p></article>
               <article><span>⇩</span><b>PDF डाउनलोड</b><p>तैयार अखबार को PDF में निकालें।</p></article>
             </div>
-            <p className="coming-note">एडिटर, अकाउंट और PDF से डिज़ाइन दोबारा बनाने की सुविधाएँ अगले चरणों में जोड़ी जाएँगी।</p>
+            <p className="coming-note">पूरा एडिटर, PDF से डिज़ाइन दोबारा बनाने और ऑनलाइन फाइल सेव करने की सुविधाएँ अभी बननी बाकी हैं।</p>
           </div>
         )}
+        {message && <p className="notice success-notice" role="status">{message}</p>}
       </section>
+
+      {authOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setAuthOpen(false); }}>
+          <section className="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+            <button className="modal-close" type="button" aria-label="बंद करें" onClick={() => setAuthOpen(false)}>×</button>
+            <div className="eyebrow">NEWSPAPER STUDIO ACCOUNT</div>
+            <h2 id="auth-title">{authMode === "signup" ? "नया अकाउंट बनाएँ" : authMode === "reset" ? "पासवर्ड रीसेट करें" : "अपने अकाउंट में लॉगिन करें"}</h2>
+            <p className="auth-intro">अपने अखबार के काम को अपने अकाउंट से जोड़ें।</p>
+            <form onSubmit={handleAuth}>
+              <label htmlFor="auth-email">ईमेल</label>
+              <input id="auth-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="आपका ईमेल" />
+              {authMode !== "reset" && (
+                <>
+                  <label htmlFor="auth-password">पासवर्ड</label>
+                  <input id="auth-password" type="password" autoComplete={authMode === "signup" ? "new-password" : "current-password"} required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="कम से कम 6 अक्षर" />
+                </>
+              )}
+              {authError && <p className="notice error-notice" role="alert">{authError}</p>}
+              {message && <p className="notice success-notice" role="status">{message}</p>}
+              <button className="auth-submit" type="submit" disabled={busy}>{busy ? "कृपया प्रतीक्षा करें..." : authMode === "signup" ? "अकाउंट बनाएँ" : authMode === "reset" ? "रीसेट लिंक भेजें" : "लॉगिन करें"}</button>
+            </form>
+            <div className="auth-links">
+              {authMode === "login" && <><button type="button" onClick={() => { setAuthMode("signup"); setAuthError(""); setMessage(""); }}>नया अकाउंट बनाएँ</button><button type="button" onClick={() => { setAuthMode("reset"); setAuthError(""); setMessage(""); }}>पासवर्ड भूल गए?</button></>}
+              {authMode !== "login" && <button type="button" onClick={() => { setAuthMode("login"); setAuthError(""); setMessage(""); }}>लॉगिन पर वापस जाएँ</button>}
+            </div>
+          </section>
+        </div>
+      )}
       <footer>Newspaper Studio <span>•</span> आपका अखबार, आपकी पहचान</footer>
     </main>
   );
