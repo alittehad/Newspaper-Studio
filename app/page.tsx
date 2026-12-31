@@ -29,6 +29,7 @@ export default function Home() {
   const [pdfUrl, setPdfUrl] = useState("");
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
+  const [editorMode, setEditorMode] = useState<"blank" | "pdf">("blank");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -101,7 +102,7 @@ export default function Home() {
 
   function clearPdf() {
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    setFileName(""); setPdfFile(null); setPdfUrl(""); setEditorOpen(false);
+    setFileName(""); setPdfFile(null); setPdfUrl(""); setEditorOpen(false); setEditorMode("blank");
   }
 
   function handleFile(file?: File) {
@@ -168,11 +169,17 @@ export default function Home() {
             <label>पेज का आकार<select value={pageSize} onChange={(e) => setPageSize(e.target.value)}>{pageSizes.map((size) => <option key={size}>{size}</option>)}</select></label>
             <button className="auth-submit" type="button" onClick={saveProjectSettings}>सेटिंग सेव करें</button>
           </div>
-          <label className="upload-panel" htmlFor="pdf-upload"><span className="upload-icon">↑</span><strong>इस प्रोजेक्ट की PDF चुनें</strong><span>पुराने अखबार की PDF खोलकर उसका प्रीव्यू देखें</span><small>केवल PDF फाइल · अभी ब्राउज़र में अस्थायी</small><input id="pdf-upload" type="file" accept="application/pdf,.pdf" onChange={(e) => handleFile(e.target.files?.[0])} /></label>
-          {fileName && <div className="file-info"><div><span className="pdf-icon">PDF</span><div><strong>{fileName}</strong><small>यह PDF अभी ऑनलाइन सेव नहीं हुई है।</small></div></div><button onClick={clearPdf} type="button">हटाएँ</button></div>}
-          {pdfUrl && <div className="preview"><div className="preview-heading"><strong>आपकी PDF तैयार है</strong><a href={pdfUrl} target="_blank" rel="noreferrer">मूल PDF खोलें ↗</a></div><div className="editor-launch"><p>अब इस PDF के पेज पर नए टेक्स्ट और फोटो जोड़ें, उन्हें खिसकाएँ और एडिटेड PDF डाउनलोड करें।</p><button className="auth-submit" type="button" onClick={() => setEditorOpen(true)}>अखबार एडिटर खोलें</button></div></div>}
-          {editorOpen && pdfFile && <NewspaperEditor file={pdfFile} onClose={() => setEditorOpen(false)} />}
-          <p className="coming-note">प्रोजेक्ट का नाम और सेटिंग ऑनलाइन सेव होते हैं। PDF और एडिट अभी आपके ब्राउज़र में रहते हैं; ऑनलाइन PDF स्टोरेज अभी चालू नहीं है।</p>
+          <div className="designer-start">
+            <div className="designer-start-copy"><span className="eyebrow">NEWSPAPER DESIGN DESK</span><h3>नया अखबार बनाना शुरू करें</h3><p>खाली पेज से शुरुआत करें या तैयार अखबार डिजाइन चुनें। खबरें, फोटो, विज्ञापन और पेज अपने हिसाब से लगाएँ।</p><button className="auth-submit" type="button" onClick={() => { setEditorMode("blank"); setEditorOpen(true); }}>+ नया अखबार डिजाइन करें</button></div>
+            <div className="designer-start-preview"><div className="mini-paper"><b>{activeProject.newspaperName}</b><i></i><strong>आज की मुख्य खबर</strong><span></span><span></span><span></span></div><div><b>तैयार लेआउट</b><small>क्लासिक · मॉडर्न · ब्रेकिंग न्यूज़ · खाली पेज</small></div></div>
+          </div>
+          <div className="pdf-import-row">
+            <label className="upload-panel compact-upload" htmlFor="pdf-upload"><span className="upload-icon">↑</span><strong>पुरानी PDF से शुरू करें</strong><span>अपने पुराने अखबार की PDF आयात करें</span><small>यह वैकल्पिक सुविधा है</small><input id="pdf-upload" type="file" accept="application/pdf,.pdf" onChange={(e) => handleFile(e.target.files?.[0])} /></label>
+            {fileName && <div className="file-info"><div><span className="pdf-icon">PDF</span><div><strong>{fileName}</strong><small>PDF अभी इस ब्राउज़र में अस्थायी है।</small></div></div><button onClick={clearPdf} type="button">हटाएँ</button></div>}
+            {pdfFile && <button className="auth-submit import-editor-button" type="button" onClick={() => { setEditorMode("pdf"); setEditorOpen(true); }}>इस PDF को डिजाइनर में खोलें</button>}
+          </div>
+          {editorOpen && <NewspaperEditor key={editorMode + (fileName || "blank")} file={editorMode === "pdf" ? pdfFile || undefined : undefined} pageSize={pageSize} newspaperName={activeProject.newspaperName} userId={user.uid} projectId={activeProject.id} onClose={() => setEditorOpen(false)} />}
+          <p className="coming-note">डिजाइन आपके अपने प्रोजेक्ट में ऑनलाइन सेव होगा। PDF अपलोड और फोटो अभी ऐप के अंदर प्रोसेस होते हैं; बड़े मीडिया फाइलों के लिए अलग ऑनलाइन स्टोरेज अगला चरण है।</p>
         </div>}
       </section>}
       {message && <p className="notice success-notice workspace" role="status">{message}</p>}
