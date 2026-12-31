@@ -30,6 +30,7 @@ service cloud.firestore {
           && request.resource.data.language in ['हिंदी', 'English', 'मराठी', 'ગુજરાતી']
           && request.resource.data.pageSize in ['Broadsheet', 'Berliner', 'Tabloid', 'A4'];
 
+        // Saved editor drafts sit inside their own project: /projects/{projectId}/designs/{designId}
         match /designs/{designId} {
           allow read, delete: if request.auth != null && request.auth.uid == userId;
           allow create, update: if request.auth != null
