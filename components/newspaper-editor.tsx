@@ -148,9 +148,9 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         const ref = doc(firestoreDb, "users", userId, "projects", projectId, "designs", "current");
         const snap = await getDoc(ref);
         if (snap.exists() && live) {
-          const saved = JSON.parse(String(snap.data().design || "")) as { name?: string; size?: string; colorMode?: "color" | "mono"; pages?: DesignPage[] };
+          const saved = JSON.parse(String(snap.data().design || "")) as { name?: string; size?: string; colorMode?: "color" | "mono"; template?: string; pages?: DesignPage[] };
           if (saved.pages?.length) {
-            setPages(saved.pages); setName(saved.name || newspaperName); setSize(saved.size || pageSize); setColorMode(saved.colorMode || "color");
+            setPages(saved.pages); setName(saved.name || newspaperName); setSize(saved.size || pageSize); setColorMode(saved.colorMode || "color"); setTemplate(saved.template || "classic");
             setStatus("आपका पिछला डिजाइन खुल गया।");
           }
         }
@@ -250,6 +250,15 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       setSelectedId(created.id); setStatus("फोटो जोड़ दी गई।");
     } catch (error) { setStatus(error instanceof Error ? error.message : "फोटो नहीं जुड़ पाई।"); }
   }
+  async function replaceSelectedPhoto(photo?: File) {
+    if (!photo || !selected || selected.kind !== "image") return;
+    try {
+      setStatus("फोटो बदली जा रही है...");
+      const data = await compressImage(photo);
+      updateItem(selected.id, { image: data, text: photo.name });
+      setStatus("चुनी हुई फोटो बदल दी गई।");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "फोटो नहीं बदली जा सकी।"); }
+  }
   function updateName(value: string) {
     setName(value);
     setPages((old) => old.map((pg) => ({ ...pg, items: pg.items.map((entry) => entry.kind === "masthead" && entry.y < 110 ? { ...entry, text: value } : entry) })));
@@ -272,7 +281,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   async function saveDesign() {
     setBusy(true); setStatus("डिजाइन ऑनलाइन सेव हो रहा है...");
     try {
-      const design = JSON.stringify({ version: 1, name, size, colorMode, pages });
+      const design = JSON.stringify({ version: 1, name, size, colorMode, template, pages });
       if (design.length > 850000 || new TextEncoder().encode(design).length > 850000) throw new Error("डिजाइन बड़ा है। कुछ फोटो हटाकर फिर सेव करें।");
       await setDoc(doc(firestoreDb, "users", userId, "projects", projectId, "designs", "current"), { design, updatedAt: serverTimestamp() });
       setStatus("डिजाइन आपके अकाउंट में ऑनलाइन सेव हो गया।");
@@ -311,11 +320,11 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
           ctx.fillStyle = entry.color; ctx.textBaseline = "top";
           const pad = entry.kind === "ad" || entry.kind === "section" ? 9 : 0;
           const maxWidth = entry.w - pad * 2;
-          const lines = wrapText(ctx, entry.text || "", maxWidth);
           const lineHeight = entry.fontSize * 1.3;
           const colCount = entry.kind === "article" ? Math.max(1, entry.columns || 1) : 1;
           const colGap = 15;
           const colWidth = (maxWidth - colGap * (colCount - 1)) / colCount;
+          const lines = wrapText(ctx, entry.text || "", colCount > 1 ? colWidth : maxWidth);
           const maxLines = Math.max(1, Math.floor(entry.h / lineHeight));
           let lineIndex = 0;
           for (let col = 0; col < colCount && lineIndex < lines.length; col++) {
@@ -384,7 +393,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         <div className="design-stage-toolbar"><button disabled={pageIndex === 0} onClick={() => { setPageIndex(pageIndex - 1); setSelectedId(null); }}>← पिछला पेज</button><span>डिजाइन पर क्लिक करके आइटम चुनें और खींचकर जगह बदलें</span><button disabled={pageIndex >= pages.length - 1} onClick={() => { setPageIndex(pageIndex + 1); setSelectedId(null); }}>अगला पेज →</button></div>
         <div className="newspaper-page" style={{ aspectRatio: `${PAGE_WIDTH} / ${height}`, filter: colorMode === "mono" ? "grayscale(1)" : "none" }} onPointerDown={() => setSelectedId(null)}>
           {current.pdfBackground && <img className="page-pdf-background" src={current.pdfBackground} alt="PDF background" />}
-          {current.items.map((entry) => <div key={entry.id} onPointerDown={(e) => { setSelectedId(entry.id); moveItem(entry.id, e); }} className={`design-item kind-${entry.kind} ${selectedId === entry.id ? "chosen" : ""}`} style={{ left: entry.x / PAGE_WIDTH * 100 + "%", top: entry.y / height * 100 + "%", width: entry.w / PAGE_WIDTH * 100 + "%", height: entry.h / height * 100 + "%", color: entry.color, background: entry.kind === "image" && entry.image ? "transparent" : entry.background, fontSize: `clamp(7px, ${entry.fontSize / PAGE_WIDTH * 100}cqw, 42px)`, fontFamily: entry.fontFamily === "serif" || entry.kind === "masthead" || entry.kind === "headline" ? "Georgia, serif" : "Arial, sans-serif", textAlign: entry.align || "left", columnCount: entry.kind === "article" ? entry.columns || 1 : 1 }}>
+          {current.items.map((entry) => <div key={entry.id} onPointerDown={(e) => { setSelectedId(entry.id); moveItem(entry.id, e); }} className={`design-item kind-${entry.kind} ${selectedId === entry.id ? "chosen" : ""}`} style={{ left: entry.x / PAGE_WIDTH * 100 + "%", top: entry.y / height * 100 + "%", width: entry.w / PAGE_WIDTH * 100 + "%", height: entry.h / height * 100 + "%", color: entry.color, background: entry.kind === "image" && entry.image ? "transparent" : entry.background, fontSize: `clamp(7px, ${entry.fontSize / PAGE_WIDTH * 100}cqw, 42px)`, fontFamily: entry.fontFamily === "serif" || entry.kind === "masthead" || entry.kind === "headline" ? "Georgia, serif" : "Arial, sans-serif", textAlign: entry.align || "left", columnCount: entry.kind === "article" ? entry.columns || 1 : 1, columnRule: entry.kind === "article" && (entry.columns || 1) > 1 ? "1px solid #d8ddd9" : "none" }}>
             {entry.kind === "image" && entry.image ? <img src={entry.image} alt={entry.text || "अखबार फोटो"} /> : entry.text}
           </div>)}
         </div>
@@ -393,12 +402,18 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         <h3>चुना हुआ आइटम</h3>
         {selected ? <>
           <label>टेक्स्ट<textarea value={selected.text || ""} onChange={(e) => updateItem(selected.id, { text: e.target.value })} rows={5} /></label>
-          <label>फॉन्ट साइज<input type="number" min="8" max="72" value={selected.fontSize} onChange={(e) => updateItem(selected.id, { fontSize: Math.max(8, Number(e.target.value)) })} /></label>
-          <label>फॉन्ट<select value={selected.fontFamily || "sans"} onChange={(e) => updateItem(selected.id, { fontFamily: e.target.value === "serif" ? "serif" : "sans" })}><option value="sans">सादा</option><option value="serif">अखबारी / सेरिफ</option></select></label>
+          {selected.kind !== "image" && selected.kind !== "rule" && <label>टेक्स्ट<textarea value={selected.text || ""} onChange={(e) => updateItem(selected.id, { text: e.target.value })} rows={6} /></label>}
+          {selected.kind === "image" && <><label>फोटो का नाम<input value={selected.text || ""} readOnly /></label><label className="replace-photo">फोटो बदलें<input type="file" accept="image/*" onChange={(e) => replaceSelectedPhoto(e.target.files?.[0])} /></label></>}
+          {selected.kind !== "image" && selected.kind !== "rule" && <label>फॉन्ट साइज<input type="number" min="8" max="72" value={selected.fontSize} onChange={(e) => updateItem(selected.id, { fontSize: Math.max(8, Math.min(72, Number(e.target.value) || 8)) })} /></label>}
+          {selected.kind !== "image" && selected.kind !== "rule" && <label>फॉन्ट<select value={selected.fontFamily || "sans"} onChange={(e) => updateItem(selected.id, { fontFamily: e.target.value === "serif" ? "serif" : "sans" })}><option value="sans">सादा</option><option value="serif">अखबारी / सेरिफ</option></select></label>}
+          {selected.kind !== "image" && selected.kind !== "rule" && <label>टेक्स्ट अलाइन<select value={selected.align || "left"} onChange={(e) => updateItem(selected.id, { align: e.target.value as "left" | "center" | "right" })}><option value="left">बाएँ</option><option value="center">बीच में</option><option value="right">दाएँ</option></select></label>}
           <label>टेक्स्ट रंग<input type="color" value={selected.color} onChange={(e) => updateItem(selected.id, { color: e.target.value })} /></label>
-          {(selected.kind === "ad" || selected.kind === "section") && <label>बैकग्राउंड रंग<input type="color" value={selected.background === "transparent" ? "#ffffff" : selected.background} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label>}
+          {(selected.kind === "ad" || selected.kind === "section" || selected.kind === "image") && <label>बैकग्राउंड रंग<input type="color" value={selected.background === "transparent" ? "#ffffff" : selected.background} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label>}
           {selected.kind === "article" && <label>कॉलम<select value={selected.columns || 1} onChange={(e) => updateItem(selected.id, { columns: Number(e.target.value) })}>{[1,2,3,4,5,6].map((v) => <option key={v}>{v}</option>)}</select></label>}
-          <label>चौड़ाई<input type="range" min="80" max="712" value={selected.w} onChange={(e) => updateItem(selected.id, { w: Number(e.target.value) })} /></label>
+          <label>बाएँ से जगह<input type="range" min="0" max={Math.max(0, PAGE_WIDTH - selected.w)} value={Math.min(selected.x, PAGE_WIDTH - selected.w)} onChange={(e) => updateItem(selected.id, { x: Number(e.target.value) })} /></label>
+          <label>ऊपर से जगह<input type="range" min="0" max={Math.max(0, height - selected.h)} value={Math.min(selected.y, height - selected.h)} onChange={(e) => updateItem(selected.id, { y: Number(e.target.value) })} /></label>
+          <label>चौड़ाई<input type="range" min="60" max={PAGE_WIDTH} value={selected.w} onChange={(e) => updateItem(selected.id, { w: Number(e.target.value), x: Math.min(selected.x, PAGE_WIDTH - Number(e.target.value)) })} /></label>
+          <label>ऊँचाई<input type="range" min="35" max={Math.round(height)} value={selected.h} onChange={(e) => updateItem(selected.id, { h: Number(e.target.value), y: Math.min(selected.y, height - Number(e.target.value)) })} /></label>
           <button className="delete-design-item" onClick={() => { setPages((old) => old.map((pg, index) => index === pageIndex ? { ...pg, items: pg.items.filter((entry) => entry.id !== selected.id) } : pg)); setSelectedId(null); }}>चुना हुआ हटाएँ</button>
         </> : <p>पेज पर किसी टेक्स्ट, फोटो या बॉक्स को चुनें। फिर उसकी सामग्री और डिजाइन बदलें।</p>}
       </aside>
