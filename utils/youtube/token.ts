@@ -45,7 +45,7 @@ export function setTokenCookie(response: NextResponse, tokens: YouTubeTokens) {
 export function getRedirectUri() {
   const explicit = process.env.YOUTUBE_REDIRECT_URI;
   if (explicit) return explicit;
-  const base = process.env.NEXT_PUBLIC_APP_URL;
+  const base = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined);
   if (!base) throw new Error("Set NEXT_PUBLIC_APP_URL or YOUTUBE_REDIRECT_URI.");
   return new URL("/api/youtube/callback", base).toString();
 }
