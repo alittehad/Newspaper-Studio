@@ -21,7 +21,7 @@ export default function PdfDocumentPreview({ file }: Props) {
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         const bytes = new Uint8Array(await file.arrayBuffer());
-        pdf = await pdfjs.getDocument({ data: bytes, disableWorker: true }).promise;
+        pdf = await pdfjs.getDocument({ data: bytes }).promise;
         if (cancelled) return;
         setPageCount(pdf.numPages);
         const container = containerRef.current;
