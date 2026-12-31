@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     if (!body.mimeType?.startsWith("video/") || !body.fileSize || body.fileSize <= 0) return NextResponse.json({ error: "मान्य वीडियो फाइल चुनें।" }, { status: 400 });
     if (body.fileSize > 256 * 1024 * 1024 * 1024) return NextResponse.json({ error: "वीडियो YouTube की अधिकतम 256 GB सीमा से बड़ा है।" }, { status: 400 });
     const privacyStatus = body.publishAt ? "private" : (body.privacyStatus || "public");
-    const status: Record<string, unknown> = { privacyStatus, selfDeclaredMadeForKids: false };
+    const status: Record<string, unknown> = { privacyStatus };
     if (body.publishAt) {
       const publishDate = new Date(body.publishAt);
       if (!Number.isFinite(publishDate.getTime()) || publishDate.getTime() < Date.now() + 2 * 60_000) {
