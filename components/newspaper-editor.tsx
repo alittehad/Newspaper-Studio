@@ -711,7 +711,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       image: ["फोटो का विवरण", 24, 530, 330, 180],
       ad: ["विज्ञापन स्थान", 390, 530, 345, 160],
       section: ["स्थानीय समाचार", 24, 105, 712, 32],
-      rule: ["", 24, 145, 712, 4],
+      rule: ["", 24, 390, 712, 2],
     };
     const [text, x, y, w, h] = defaults[kind];
     const created = item(kind, text, x, Math.min(y, height - 70), w, Math.min(h, height - 20), { columns: kind === "article" ? columns : undefined });
@@ -806,6 +806,34 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     if (pages.length <= 1) { setPages([{ items: [] }]); setSelectedId(null); return; }
     setPages((old) => old.filter((_, index) => index !== pageIndex));
     setPageIndex(Math.max(0, pageIndex - 1)); setSelectedId(null);
+  }
+
+  // अतिरिक्त पेज-ऑब्जेक्ट टूल: कॉपी, लेयर क्रम और संरेखण।
+  function duplicateSelected() {
+    if (!selected) return;
+    const clone = { ...selected, id: makeId(), x: Math.min(PAGE_WIDTH - selected.w, selected.x + 18), y: Math.min(height - selected.h, selected.y + 18) };
+    setPages((old) => old.map((pg, index) => index === pageIndex ? { ...pg, items: [...pg.items, clone] } : pg));
+    setSelectedId(clone.id);
+    setStatus("चुना हुआ बॉक्स कॉपी हो गया।");
+  }
+  function moveLayer(direction: "front" | "back" | "forward" | "backward") {
+    if (!selected) return;
+    setPages((old) => old.map((pg, index) => {
+      if (index !== pageIndex) return pg;
+      const items = [...pg.items];
+      const at = items.findIndex((entry) => entry.id === selected.id);
+      if (at < 0) return pg;
+      const [entry] = items.splice(at, 1);
+      const target = direction === "front" ? items.length : direction === "back" ? 0 : direction === "forward" ? Math.min(items.length, at + 1) : Math.max(0, at - 1);
+      items.splice(target, 0, entry);
+      return { ...pg, items };
+    }));
+    setStatus("ऑब्जेक्ट की लेयर बदल दी गई।");
+  }
+  function alignSelected(where: "left" | "center" | "right") {
+    if (!selected) return;
+    const x = where === "left" ? 24 : where === "right" ? PAGE_WIDTH - selected.w - 24 : Math.round((PAGE_WIDTH - selected.w) / 2);
+    updateItem(selected.id, { x: Math.max(0, x) });
   }
   async function saveDesign() {
     setBusy(true); setStatus("डिजाइन ऑनलाइन सेव हो रहा है...");
@@ -945,7 +973,9 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         <label className="add-photo">फोटो जोड़ें<input type="file" accept="image/*" onChange={(e) => addPhoto(e.target.files?.[0])} /></label>
         <button onClick={() => add("ad")}>विज्ञापन बॉक्स</button>
         <button onClick={() => add("section")}>रंगीन पट्टी / सेक्शन</button>
-        <button onClick={() => add("rule")}>लाइन जोड़ें</button>
+        <button onClick={() => add("rule")}>खबरों के बीच लाइन लगाएँ</button>
+        <button onClick={() => add("headline")}>सब-हेडिंग जोड़ें</button>
+        <button onClick={() => add("article")}>अतिरिक्त लेख कॉलम</button>
         <hr />
         <h3>पेज नियंत्रण</h3>
         <button onClick={newPage}>+ नया पेज</button>
@@ -970,8 +1000,23 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       <aside className="design-properties">
         <h3>आसान एडिटिंग</h3>
         {selected ? <>
+          <div className="object-tools">
+            <strong>चुने हुए बॉक्स के टूल</strong>
+            <div className="object-tools-grid">
+              <button type="button" onClick={duplicateSelected}>कॉपी बनाएँ</button>
+              <button type="button" onClick={() => moveLayer("front")}>सबसे आगे</button>
+              <button type="button" onClick={() => moveLayer("forward")}>एक आगे</button>
+              <button type="button" onClick={() => moveLayer("backward")}>एक पीछे</button>
+              <button type="button" onClick={() => moveLayer("back")}>सबसे पीछे</button>
+            </div>
+            <div className="object-tools-grid">
+              <button type="button" onClick={() => alignSelected("left")}>बाएँ लगाएँ</button>
+              <button type="button" onClick={() => alignSelected("center")}>बीच में</button>
+              <button type="button" onClick={() => alignSelected("right")}>दाएँ लगाएँ</button>
+            </div>
+          </div>
           {selected.kind === "article" ? <label>खबर लिखें और फॉर्मेट करें<RichStoryEditor value={selected.richHtml || selected.text || ""} onChange={(richHtml, text) => updateItem(selected.id, { richHtml, text })} /></label> : selected.kind !== "image" && selected.kind !== "rule" ? <label>यहाँ खबर या हेडलाइन लिखें<textarea className="easy-text-editor" value={selected.text || ""} onChange={(e) => updateItem(selected.id, { text: e.target.value })} rows={7} placeholder="अपनी खबर यहाँ लिखें..." /></label> : null}
-          {selected.kind === "image" && <><label>फोटो का नाम<input value={selected.text || ""} readOnly /></label><label className="replace-photo">फोटो बदलने के लिए यहाँ चुनें<input type="file" accept="image/*" onChange={(e) => replaceSelectedPhoto(e.target.files?.[0])} /></label></>}
+          {selected.kind === "image" && <><p className="editor-hint">फोटो के कोने वाले हैंडल को पकड़कर खींचें—फोटो छोटी या बड़ी होगी।</p><label>फोटो का नाम<input value={selected.text || ""} readOnly /></label><label>फोटो की चौड़ाई<input type="range" min="40" max={PAGE_WIDTH} value={selected.w} onChange={(e) => updateItem(selected.id, { w: Number(e.target.value) })} /></label><label>फोटो की ऊँचाई<input type="range" min="40" max={height} value={selected.h} onChange={(e) => updateItem(selected.id, { h: Number(e.target.value) })} /></label><label className="replace-photo">फोटो बदलने के लिए यहाँ चुनें<input type="file" accept="image/*" onChange={(e) => replaceSelectedPhoto(e.target.files?.[0])} /></label></>}
           {selected.kind !== "image" && selected.kind !== "rule" && <>
             <div className="easy-font-size">
               <span>अक्षर छोटे-बड़े करें</span>
@@ -992,7 +1037,8 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
             </div>
           </>}
           {selected.kind !== "image" && selected.kind !== "rule" && <label>अक्षरों का रंग<input type="color" value={selected.color} onChange={(e) => updateItem(selected.id, { color: e.target.value })} /></label>}
-          {(selected.kind === "ad" || selected.kind === "section" || selected.kind === "image") && <label>बॉक्स का रंग<input type="color" value={selected.background === "transparent" ? "#ffffff" : selected.background} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label>}
+          {selected.kind !== "image" && selected.kind !== "rule" && <label>बॉक्स / बैकग्राउंड का रंग<input type="color" value={selected.background === "transparent" ? "#ffffff" : selected.background} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label>}
+          {selected.kind === "rule" && <><label>लाइन की मोटाई<input type="range" min="1" max="12" value={Math.max(1, Math.min(12, selected.h))} onChange={(e) => updateItem(selected.id, { h: Number(e.target.value) })} /></label><label>लाइन का रंग<input type="color" value={selected.background || "#252525"} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label><label>लाइन की लंबाई<input type="range" min="80" max={PAGE_WIDTH} value={selected.w} onChange={(e) => updateItem(selected.id, { w: Number(e.target.value) })} /></label></>}
           {selected.kind === "article" && <label>खबर के कॉलम<select value={selected.columns || 1} onChange={(e) => updateItem(selected.id, { columns: Number(e.target.value) })}>{[1,2,3,4,5,6].map((v) => <option key={v} value={v}>{v} कॉलम</option>)}</select></label>}
           <details className="design-advanced">
             <summary>जगह और आकार बदलें</summary>
@@ -1006,7 +1052,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       </aside>
     </div>
     {!draftLoaded && <p className="editor-saving-note">आपका पुराना डिजाइन देखा जा रहा है...</p>}
-    <p className="editor-saving-note">अब पेज लेआउट Fabric.js पर, खबर का संपादन Tiptap पर, फोटो क्रॉपिंग Cropper.js पर और प्रिंट पेज Paged.js पर चलता है। PDF आयात के लिए PDF.js और PDF फाइल बनाने के लिए pdf-lib इस्तेमाल हो रहे हैं।</p>
+    <p className="editor-saving-note">खबरों के बीच क्षैतिज लाइन लगाएँ; लाइन चुनकर उसकी मोटाई, रंग और लंबाई बदलें। लाइन को पेज पर खींचकर खबरों के बीच सही जगह रखें।</p>
     {cropRequest && <PhotoCropDialog src={cropRequest.src} onApply={applyCroppedPhoto} onCancel={cancelPhotoCrop} />}
   </section>;
 }

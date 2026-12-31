@@ -448,3 +448,11 @@ footer span { margin: 0 6px; color: #26735c; }
   .paged-print-render .pagedjs_pages { display:block !important; }
   .paged-print-render .pagedjs_page { margin:0 !important; box-shadow:none !important; }
 }
+
+/* Newspaper editor object-level tool panel */
+.object-tools { display:flex; flex-direction:column; gap:8px; margin:10px 0 14px; padding:10px; border:1px solid #dce5de; border-radius:8px; background:#f7faf8; }
+.object-tools>strong { color:#314b39; font-size:12px; }
+.object-tools-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.object-tools-grid button { min-height:32px; padding:6px 7px; border:1px solid #d6e0d9; border-radius:6px; background:#fff; color:#31513d; font-size:11px; cursor:pointer; }
+.object-tools-grid button:hover { border-color:#6e9b7b; background:#eef6f0; }
+@media(max-width:600px) { .object-tools-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
