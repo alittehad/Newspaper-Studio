@@ -81,8 +81,53 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
         objectCaching: true,
       };
 
-      const objects = await Promise.all(items.map(async (entry: FabricDesignItem) => {
+      const objects = await Promise.all(items.map(async (entry: FabricDesignItem): Promise<any[]> => {
         let object: any;
+        if (entry.kind === "article" && (entry.columns || 1) > 1) {
+          const count = Math.max(2, Math.min(6, entry.columns || 2));
+          const gap = 12;
+          const columnWidth = (entry.w - gap * (count - 1)) / count;
+          const words = (entry.text || "").split(/\\s+/).filter(Boolean);
+          const result: any[] = [];
+          for (let column = 0; column < count; column++) {
+            const from = Math.floor(words.length * column / count);
+            const to = Math.floor(words.length * (column + 1) / count);
+            const box = new fabric.Textbox(words.slice(from, to).join(" "), {
+              left: entry.x + column * (columnWidth + gap),
+              top: entry.y,
+              width: columnWidth,
+              height: entry.h,
+              fontSize: entry.fontSize,
+              fill: entry.color || "#202020",
+              fontFamily: entry.fontFamily === "serif" ? '"Noto Serif Devanagari", Georgia, serif' : '"Noto Sans Devanagari", Arial, sans-serif',
+              textAlign: entry.align || "left",
+              splitByGrapheme: true,
+              editable: false,
+              lineHeight: 1.2,
+              padding: 1,
+              ...common,
+            });
+            box.set("newspaperItemId", entry.id);
+            box.set("newspaperItemKind", entry.kind);
+            box.set("newspaperColumnIndex", column);
+            box.set("newspaperColumnCount", count);
+            box.set("newspaperColumnGap", gap);
+            result.push(box);
+            if (column < count - 1) {
+              result.push(new fabric.Rect({
+                left: entry.x + (column + 1) * columnWidth + column * gap + gap / 2,
+                top: entry.y + 3,
+                width: 1,
+                height: Math.max(12, entry.h - 6),
+                fill: "#d8ded9",
+                selectable: false,
+                evented: false,
+                strokeWidth: 0,
+              }));
+            }
+          }
+          return result;
+        }
         if (entry.kind === "rule") {
           object = new fabric.Rect({
             left: entry.x, top: entry.y, width: entry.w, height: Math.max(2, entry.h),
@@ -128,11 +173,11 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
         }
         object.set("newspaperItemId", entry.id);
         object.set("newspaperItemKind", entry.kind);
-        return object;
+        return [object];
       }));
 
       if (cancelled) return;
-      objects.forEach((object) => canvas.add(object));
+      objects.flat().forEach((object) => canvas.add(object));
       canvas.on("selection:created", (event: any) => {
         const id = event.selected?.[0]?.get("newspaperItemId") || null;
         onSelectRef.current(id);
@@ -146,11 +191,15 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
         const object = event.target;
         const id = object?.get("newspaperItemId");
         if (!id) return;
-        const left = Math.max(0, Math.round(object.left || 0));
+        const columnIndex = Number(object.get("newspaperColumnIndex") || 0);
+        const columnCount = Number(object.get("newspaperColumnCount") || 1);
+        const columnGap = Number(object.get("newspaperColumnGap") || 0);
+        const columnWidth = Math.max(24, Math.round(object.getScaledWidth()));
+        const left = Math.max(0, Math.round((object.left || 0) - columnIndex * (columnWidth + columnGap)));
         const top = Math.max(0, Math.round(object.top || 0));
-        const width = Math.max(24, Math.round(object.getScaledWidth()));
+        const width = Math.min(760 - left, Math.max(24, Math.round(columnWidth * columnCount + columnGap * (columnCount - 1))));
         const objectHeight = Math.max(18, Math.round(object.getScaledHeight()));
-        object.set({ scaleX: 1, scaleY: 1, width, height: objectHeight });
+        object.set({ scaleX: 1, scaleY: 1, width: columnWidth, height: objectHeight });
         onItemChangeRef.current(id, { x: left, y: top, w: width, h: objectHeight });
       });
       canvas.on("object:moving", (event: any) => {
