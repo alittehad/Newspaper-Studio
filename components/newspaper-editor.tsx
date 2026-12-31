@@ -939,7 +939,25 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       <div className="template-gallery-heading"><div><h3>बड़े अखबारों जैसी तैयार डिजाइन</h3><p>नमूना देखकर चुनें। चुनते ही पेज का लेआउट बदल जाएगा; फिर अपना नाम, खबर और फोटो डालें।</p></div><span>25 सिंगल पेज + 5 पूरे अखबार</span></div>
       <div className="template-gallery-grid">
         {TEMPLATE_CHOICES.map((choice) => <button type="button" key={choice.id} className={`template-choice ${template === choice.id ? "active" : ""}`} onClick={() => applyTemplate(choice.id)}>
-          <span className={`template-preview template-preview-${choice.id}`}><i /><i /><i /><i /><b /></span>
+          {(() => {
+            const previewPage = choice.id.startsWith("edition-") ? makeFullEdition(choice.id, name)?.[0] : makeTemplate(choice.id, name);
+            const previewHeight = pageHeight(size);
+            return <span className={`template-preview template-preview-${choice.id}`} style={{ aspectRatio: `760 / ${previewHeight}` }}>
+              {previewPage?.items.map((entry) => <span key={entry.id} className={`template-preview-item kind-${entry.kind}`} style={{
+                left: entry.x / PAGE_WIDTH * 100 + "%",
+                top: entry.y / previewHeight * 100 + "%",
+                width: entry.w / PAGE_WIDTH * 100 + "%",
+                height: entry.h / previewHeight * 100 + "%",
+                background: entry.kind === "image" && entry.image ? "transparent" : entry.background,
+                color: entry.color,
+                fontSize: Math.max(2, Math.min(6, entry.fontSize * 0.12)) + "px",
+                columnCount: entry.kind === "article" ? entry.columns || 1 : 1,
+                textAlign: entry.align || "left",
+              }}>
+                {entry.kind === "image" && entry.image ? <img src={entry.image} alt="" /> : entry.text}
+              </span>)}
+            </span>;
+          })()}
           <strong>{choice.label}</strong><small>{choice.note}</small>
           <em>{template === choice.id ? "चुना हुआ" : choice.id.startsWith("edition-") ? (choice.id === "edition-hindi-regional" || choice.id === "edition-mumbai-city" ? "पूरा अंक · 6 पेज" : "पूरा अंक · 8 पेज") : "एक पेज डिजाइन"}</em>
         </button>)}
