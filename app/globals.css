@@ -84,3 +84,10 @@ footer span { margin: 0 6px; color: #26735c; }
 .pdf-page-card canvas { background: white; }
 .pdf-viewer-message, .pdf-viewer-note { color: #667085; text-align: center; font-size: 12px; line-height: 1.6; }
 .pdf-viewer-note { margin: 15px auto 2px; }
+
+.google-login-button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 14px; border: 1px solid #d8e0e5; border-radius: 8px; background: #fff; color: #344054; font-weight: 700; cursor: pointer; }
+.google-login-button:hover { background: #f8faf9; border-color: #b9c9c1; }
+.google-login-button:disabled { opacity: .6; cursor: wait; }
+.google-g { display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid #e5e7eb; border-radius: 50%; color: #4285f4; font-family: Arial, sans-serif; font-weight: 700; }
+.auth-divider { display: flex; align-items: center; gap: 10px; margin: 14px 0 8px; color: #98a2b3; font-size: 11px; }
+.auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: #eaecf0; }
