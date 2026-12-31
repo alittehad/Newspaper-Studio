@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
+import { getDownloadURL, ref as storageRef, uploadString } from "firebase/storage";
 import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { firebaseAuth } from "@/utils/firebase/client";
 import { onAuthStateChanged } from "firebase/auth";
-import { firestoreDb } from "@/utils/firebase/client";
+import { firestoreDb, firebaseStorage } from "@/utils/firebase/client";
 import FabricNewspaperCanvas from "@/components/fabric-newspaper-canvas";
 import RichStoryEditor from "@/components/rich-story-editor";
 import PhotoCropDialog from "@/components/photo-crop-dialog";
@@ -958,13 +959,34 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     }
   }
 
+  async function uploadDesignMedia(sourcePages: DesignPage[]): Promise<DesignPage[]> {
+    return Promise.all(sourcePages.map(async (page, pageIndex) => {
+      let pdfBackground = page.pdfBackground;
+      if (pdfBackground?.startsWith("data:image/")) {
+        const path = `users/${userId}/projects/${projectId}/designs/page-${pageIndex}-background.jpg`;
+        const fileRef = storageRef(firebaseStorage, path);
+        await uploadString(fileRef, pdfBackground, "data_url", { contentType: "image/jpeg" });
+        pdfBackground = await getDownloadURL(fileRef);
+      }
+      const items = await Promise.all(page.items.map(async (entry) => {
+        if (entry.kind !== "image" || !entry.image?.startsWith("data:image/")) return entry;
+        const path = `users/${userId}/projects/${projectId}/designs/page-${pageIndex}-${entry.id}.jpg`;
+        const fileRef = storageRef(firebaseStorage, path);
+        await uploadString(fileRef, entry.image, "data_url", { contentType: "image/jpeg" });
+        return { ...entry, image: await getDownloadURL(fileRef) };
+      }));
+      return { ...page, pdfBackground, items };
+    }));
+  }
+
   async function saveTemplateToLibrary() {
     if (!isAdmin) { setStatus("टेम्पलेट प्रकाशित करने के लिए Admin अनुमति जरूरी है।"); return; }
     const title = templateTitle.trim();
     if (!title) { setStatus("पहले टेम्पलेट का नाम लिखें।"); return; }
     setBusy(true);
     try {
-      const design = JSON.stringify({ version: 1, name, size, colorMode, pages });
+      const savedPages = await uploadDesignMedia(pages);
+      const design = JSON.stringify({ version: 1, name, size, colorMode, pages: savedPages });
       if (new TextEncoder().encode(design).length > 850000) throw new Error("टेम्पलेट बहुत बड़ा है। फोटो का आकार कम करें या कुछ फोटो हटाएँ।");
       const created = await addDoc(collection(firestoreDb, "newspaperTemplates"), {
         title, category: templateCategory, size, design, published: true,
@@ -1159,10 +1181,12 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   async function saveDesign() {
     setBusy(true); setStatus("डिजाइन ऑनलाइन सेव हो रहा है...");
     try {
-      const design = JSON.stringify({ version: 1, name, size, colorMode, template, pages });
-      if (design.length > 850000 || new TextEncoder().encode(design).length > 850000) throw new Error("डिजाइन बड़ा है। कुछ फोटो हटाकर फिर सेव करें।");
+      const savedPages = await uploadDesignMedia(pages);
+      const design = JSON.stringify({ version: 1, name, size, colorMode, template, pages: savedPages });
+      if (new TextEncoder().encode(design).length > 850000) throw new Error("डिजाइन का टेक्स्ट बहुत बड़ा है। कुछ अनावश्यक टेक्स्ट हटाकर फिर सेव करें।");
       await setDoc(doc(firestoreDb, "users", userId, "projects", projectId, "designs", "current"), { design, updatedAt: serverTimestamp() });
-      setStatus("डिजाइन आपके अकाउंट में ऑनलाइन सेव हो गया।");
+      setPages(savedPages);
+      setStatus("डिजाइन और फोटो Firebase Storage में ऑनलाइन सेव हो गए।");
     } catch (error) { setStatus(error instanceof Error ? error.message : "ऑनलाइन सेव नहीं हो पाया।"); }
     finally { setBusy(false); }
   }
