@@ -24,14 +24,13 @@ In Firebase Console for the `newspaper-studio` project:
 1. Authentication → Sign-in method → enable Google.
 2. Authentication → Settings → Authorized domains → add `newspaper-studio.vercel.app` and any custom domain you use.
 3. Firestore Database → create the database if it does not exist.
-4. Storage → Get started / create the default bucket.
-5. Deploy the included rules from the repository root:
+4. Deploy the included Firestore rules from the repository root:
 
 ```bash
 firebase deploy --only firestore:rules
 ```
 
-Use the Firebase CLI while signed in to the same project owner account. Do not switch the app to a different Firebase project unless its web-app config, Firestore rules and Storage bucket are also configured.
+Use the Firebase CLI while signed in to the same project owner account. Do not switch the app to a different Firebase project unless its web-app config and Firestore rules are also configured.
 
 Photos and PDF page images are stored inside the saved Firestore design document as compressed data. Firestore documents are limited to 1 MiB; the editor enforces an 850 KB design limit. Keep images small and use fewer photos per page. This avoids enabling Cloud Storage or switching to a paid billing plan.
 
