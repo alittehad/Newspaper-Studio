@@ -811,31 +811,41 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   useEffect(() => {
     if (!importedFile) return;
     let cancelled = false;
+    let loadingTask: { destroy: () => Promise<void> } | null = null;
     async function importPdf() {
-      setBusy(true); setStatus("PDF के पेज जोड़े जा रहे हैं...");
+      setBusy(true);
+      setStatus("PDF जाँची जा रही है और पेज पढ़े जा रहे हैं...");
       try {
+        const bytes = new Uint8Array(await importedFile.arrayBuffer());
+        const signature = new TextDecoder().decode(bytes.subarray(0, 5));
+        if (signature !== "%PDF-") throw new Error("चुनी गई फ़ाइल असली PDF नहीं लगती। कृपया .pdf फ़ाइल चुनें।");
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
         pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
-        const pdf = await pdfjs.getDocument({ data: new Uint8Array(await importedFile!.arrayBuffer()) }).promise;
+        loadingTask = pdfjs.getDocument({ data: bytes, useSystemFonts: true, isEvalSupported: false });
+        const pdf = await loadingTask.promise;
+        if (pdf.numPages > 30) throw new Error("इस समय एक बार में अधिकतम 30 पेज वाली PDF आयात करें। बड़ी PDF को 30-30 पेज के हिस्सों में बाँटें।");
         const imported: DesignPage[] = [];
         for (let pageNo = 1; pageNo <= pdf.numPages; pageNo++) {
           if (cancelled) break;
+          setStatus("PDF पेज " + pageNo + " / " + pdf.numPages + " पढ़ा जा रहा है...");
           const pdfPage = await pdf.getPage(pageNo);
-          const viewport = pdfPage.getViewport({ scale: 1.35 });
+          const baseViewport = pdfPage.getViewport({ scale: 1 });
+          const renderScale = Math.min(1.35, 1800 / Math.max(baseViewport.width, baseViewport.height));
+          const viewport = pdfPage.getViewport({ scale: renderScale });
           const canvas = document.createElement("canvas");
-          canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+          canvas.width = Math.max(1, Math.ceil(viewport.width));
+          canvas.height = Math.max(1, Math.ceil(viewport.height));
           const context = canvas.getContext("2d");
-          if (!context) continue;
+          if (!context) throw new Error("मोबाइल में PDF पेज बनाने के लिए पर्याप्त मेमोरी नहीं मिली।");
           await pdfPage.render({ canvasContext: context, viewport }).promise;
 
-          // Keep the rendered page as a visual reference for photos, rules and artwork,
-          // while extracting native PDF text into independent editable newspaper objects.
+          // Keep a compressed visual reference while extracting native PDF text.
           const textContent = await pdfPage.getTextContent();
           const scaleX = PAGE_WIDTH / Math.max(1, viewport.width);
           const scaleY = height / Math.max(1, viewport.height);
           const editableText: DesignItem[] = [];
           for (const raw of textContent.items as Array<{ str?: string; transform?: number[]; width?: number; height?: number; fontName?: string }>) {
-            const value = (raw.str || "").replace(/\\s+/g, " ").trim();
+            const value = (raw.str || "").replace(/\s+/g, " ").trim();
             if (!value || !raw.transform || raw.transform.length < 6) continue;
             const baseline = viewport.convertToViewportPoint(raw.transform[4], raw.transform[5]);
             const fontHeight = Math.max(7, Math.min(72,
@@ -847,27 +857,35 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
             const y = Math.max(0, Math.min(height - boxHeight, (baseline[1] - fontHeight * 1.12) * scaleY));
             const kind: Kind = fontHeight >= 19 ? "headline" : "article";
             editableText.push(item(kind, value, x, y, boxWidth, boxHeight, {
-              fontSize: fontHeight,
-              columns: 1,
+              fontSize: fontHeight, columns: 1,
               fontFamily: fontHeight >= 19 ? "serif" : "sans",
-              color: "#171717",
-              // White backing masks the old rasterized text while preserving the
-              // original page artwork beneath and around each editable text run.
-              background: "#ffffff",
-              align: "left",
+              color: "#171717", background: "#ffffff", align: "left",
             }));
           }
-          imported.push({ items: editableText, pdfBackground: canvas.toDataURL("image/jpeg", 0.8) });
+          imported.push({ items: editableText, pdfBackground: canvas.toDataURL("image/jpeg", 0.72) });
+          canvas.width = 1;
+          canvas.height = 1;
+          pdfPage.cleanup();
         }
         if (!cancelled && imported.length) {
           imported.forEach((pg, index) => { pg.label = "PDF पेज " + (index + 1); });
           const editableCount = imported.reduce((total, pg) => total + pg.items.length, 0);
           setPages(imported); setPageIndex(0); setSelectedId(null);
-          setStatus(imported.length + " PDF पेज आयात हुए; " + editableCount + " मूल टेक्स्ट बॉक्स संपादन योग्य बनाए गए। फोटो/ग्राफिक्स रेफरेंस बैकग्राउंड में रहेंगे।");
+          setStatus(imported.length + " PDF पेज आयात हुए; " + editableCount + " टेक्स्ट बॉक्स संपादन योग्य बने। फोटो/ग्राफिक्स बैकग्राउंड में रहेंगे।");
         }
-        await pdf.destroy();
-      } catch { if (!cancelled) setStatus("PDF आयात नहीं हो सकी।"); }
-      finally { if (!cancelled) setBusy(false); }
+      } catch (error) {
+        if (!cancelled) {
+          const message = error instanceof Error ? error.message : String(error);
+          const lower = message.toLowerCase();
+          setStatus(lower.includes("password") || lower.includes("encrypted")
+            ? "यह PDF पासवर्ड से सुरक्षित है। पहले पासवर्ड हटाकर PDF दोबारा चुनें।"
+            : lower.includes("worker") ? "PDF रीडर शुरू नहीं हुआ। पेज रीफ्रेश करके दोबारा कोशिश करें।"
+            : "PDF आयात नहीं हुई: " + message);
+        }
+      } finally {
+        if (loadingTask) { try { await loadingTask.destroy(); } catch { /* ignore cleanup errors */ } }
+        if (!cancelled) setBusy(false);
+      }
     }
     void importPdf();
     return () => { cancelled = true; };
@@ -1314,7 +1332,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         <optgroup label="पूरा अखबार — सभी पेज एक साथ"><option value="edition-hindi-national">पूरा हिंदी राष्ट्रीय दैनिक · 8 पेज</option><option value="edition-hindi-regional">पूरा हिंदी क्षेत्रीय अखबार · 6 पेज</option><option value="edition-english">पूरा अंग्रेज़ी दैनिक · 8 पेज</option><option value="edition-mumbai-city">पूरा मुंबई सिटी अखबार · 6 पेज</option><option value="edition-sunday">पूरा रविवार विशेष अंक · 8 पेज</option></optgroup>
       </select></label>
       <label>प्रिंट स्टाइल<select value={colorMode} onChange={(e) => setColorMode(e.target.value as "color" | "mono")}><option value="color">रंगीन अखबार</option><option value="mono">सादा / ब्लैक-एंड-व्हाइट</option></select></label>
-      <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept="application/pdf,.pdf" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) setImportedFile(picked); }} /></label>
+      <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept=".pdf,application/pdf" onChange={(e) => { const picked = e.target.files?.[0]; e.currentTarget.value = ""; if (!picked) return; const isPdf = picked.type === "application/pdf" || picked.name.toLowerCase().endsWith(".pdf"); if (!isPdf) { setStatus("कृपया .pdf फ़ाइल ही चुनें।"); return; } if (picked.size > 30 * 1024 * 1024) { setStatus("PDF 30 MB से बड़ी है। मोबाइल पर आयात के लिए इसे छोटे हिस्सों में बाँटें।"); return; } if (picked.size < 8) { setStatus("यह PDF फ़ाइल खाली या अधूरी है।"); return; } setImportedFile(picked); }} /></label>
       <label className="pdf-import-control">अखबार पेज की फोटो से टेम्पलेट बनाएँ<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) void importReferenceImage(picked); e.currentTarget.value = ""; }} /></label>
     </div>
     <section className="template-gallery">
