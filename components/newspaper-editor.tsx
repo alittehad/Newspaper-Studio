@@ -965,14 +965,14 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       if (pdfBackground?.startsWith("data:image/")) {
         const path = `users/${userId}/projects/${projectId}/designs/page-${pageIndex}-background.jpg`;
         const fileRef = storageRef(firebaseStorage, path);
-        await uploadString(fileRef, pdfBackground, "data_url", { contentType: "image/jpeg" });
+        await uploadString(fileRef, pdfBackground, "data_url", { contentType: pdfBackground.match(/^data:([^;]+)/)?.[1] || "image/jpeg" });
         pdfBackground = await getDownloadURL(fileRef);
       }
       const items = await Promise.all(page.items.map(async (entry) => {
         if (entry.kind !== "image" || !entry.image?.startsWith("data:image/")) return entry;
         const path = `users/${userId}/projects/${projectId}/designs/page-${pageIndex}-${entry.id}.jpg`;
         const fileRef = storageRef(firebaseStorage, path);
-        await uploadString(fileRef, entry.image, "data_url", { contentType: "image/jpeg" });
+        await uploadString(fileRef, entry.image, "data_url", { contentType: entry.image.match(/^data:([^;]+)/)?.[1] || "image/jpeg" });
         return { ...entry, image: await getDownloadURL(fileRef) };
       }));
       return { ...page, pdfBackground, items };
