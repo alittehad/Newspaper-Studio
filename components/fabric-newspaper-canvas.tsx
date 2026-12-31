@@ -78,7 +78,6 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
         cornerColor: "#28724f",
         borderColor: "#28724f",
         cornerSize: 10,
-        padding: 2,
         objectCaching: true,
       };
 
