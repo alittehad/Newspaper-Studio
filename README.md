@@ -18,7 +18,7 @@ A YouTube creator workspace built with Next.js 15. The first implementation focu
 
 ## Not implemented yet
 
-Actual AI script generation, AI voice, advanced multi-clip editing/rendering, captions, music mixing, unattended topic research and recurring background auto-publishing are not active. The script tool is a fill-in template, not an AI model. The free auto-video maker renders a five-scene text slideshow in the browser and exports WebM using MediaRecorder; it does not generate AI images, AI narration, or factual research. Browser codec support and memory vary by device. The thumbnail maker is a local canvas tool, and the trimmer uses browser MediaRecorder to export WebM. Upload and scheduling require the user to review the result and confirm publishing.
+Actual AI script generation, AI voice, advanced multi-clip editing/rendering, captions, music mixing, unattended topic research and recurring background auto-publishing are not active. The script tool is a fill-in template, not an AI model. The free auto-video maker renders a five-scene text slideshow in the browser and exports WebM using MediaRecorder; it uses the editable script draft as slide text when present, and includes a browser speech preview that is not embedded in the exported video. It does not generate AI images, AI narration audio files, or factual research. Browser codec support and memory vary by device. The thumbnail maker is a local canvas tool, and the trimmer uses browser MediaRecorder to export WebM. Upload and scheduling require the user to review the result and confirm publishing.
 
 ## Google / YouTube setup
 
