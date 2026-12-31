@@ -742,6 +742,12 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   const [savedTemplates, setSavedTemplates] = useState<Array<{ id: string; title: string; category: string; size: string; design: string }>>([]);
   const [templateTitle, setTemplateTitle] = useState("");
   const [templateCategory, setTemplateCategory] = useState("हिंदी अखबार");
+  const [storyTitle, setStoryTitle] = useState("");
+  const [storyText, setStoryText] = useState("");
+  const [storySection, setStorySection] = useState("मुख्य समाचार");
+  const [storyByline, setStoryByline] = useState("");
+  const [storyDate, setStoryDate] = useState(() => new Date().toLocaleDateString("hi-IN"));
+  const [storyStyle, setStoryStyle] = useState("classic");
   const [columns, setColumns] = useState(3);
   const [template, setTemplate] = useState("classic");
   const [colorMode, setColorMode] = useState<"color" | "mono">("color");
@@ -957,6 +963,41 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       if (terminateWorker) await terminateWorker().catch(() => undefined);
       setOcrBusy(false);
     }
+  }
+
+  function createStoryPage() {
+    if (!storyTitle.trim() || !storyText.trim()) {
+      setStatus("पहले खबर की हेडलाइन और पूरी खबर लिखें।");
+      return;
+    }
+    const styles: Record<string, { bar: string; ink: string; paper: string; serif: boolean }> = {
+      classic: { bar: "#1c604c", ink: "#151515", paper: "#ffffff", serif: true },
+      school: { bar: "#245b91", ink: "#14243a", paper: "#ffffff", serif: false },
+      community: { bar: "#8d2b22", ink: "#291b19", paper: "#fffdf9", serif: true },
+      company: { bar: "#263d59", ink: "#172638", paper: "#ffffff", serif: false },
+      vintage: { bar: "#765331", ink: "#3c2c1e", paper: "#f5efdf", serif: true },
+      celebration: { bar: "#a52b36", ink: "#3c1720", paper: "#fffaf5", serif: true },
+      kids: { bar: "#d66a19", ink: "#3a2a1d", paper: "#fffdf5", serif: false },
+    };
+    const style = styles[storyStyle] || styles.classic;
+    const page: DesignPage = {
+      label: `${storySection} — ${pages.length + 1}`,
+      items: [
+        item("masthead", name, 24, 12, 712, 68, { fontSize: 44, color: style.ink, background: "transparent", align: "center", fontFamily: style.serif ? "serif" : "sans" }),
+        item("rule", "", 24, 88, 712, 3, { background: style.bar }),
+        item("section", `${storySection}  |  ${storyDate}`, 24, 101, 712, 30, { fontSize: 15, background: style.bar }),
+        item("headline", storyTitle.trim(), 24, 146, 712, 108, { fontSize: 36, color: style.ink, fontFamily: style.serif ? "serif" : "sans" }),
+        item("article", storyByline.trim() ? `रिपोर्ट: ${storyByline.trim()}` : "विशेष संवाददाता", 24, 260, 712, 24, { fontSize: 11, color: "#666666", background: "transparent", columns: 1 }),
+        item("image", "मुख्य खबर की फोटो यहाँ जोड़ें", 24, 294, 712, 220, { background: style.paper }),
+        item("article", storyText.trim(), 24, 530, 712, Math.max(300, height - 550), { fontSize: 14, columns: 3, color: style.ink, background: "transparent", fontFamily: style.serif ? "serif" : "sans" }),
+      ],
+    };
+    setPages((old) => [...old, page]);
+    setPageIndex(pages.length);
+    setSelectedId(null);
+    setStoryTitle("");
+    setStoryText("");
+    setStatus("आपकी दी हुई खबर से नया संपादन योग्य अखबार पेज बन गया। फोटो और लेआउट अब बदल सकते हैं।");
   }
 
   async function uploadDesignMedia(sourcePages: DesignPage[]): Promise<DesignPage[]> {
@@ -1328,6 +1369,18 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         </button>)}
       </div>
       <p className="template-rights-note">ये मौलिक टेम्पलेट बड़े हिंदी और अंग्रेज़ी अखबारों की सामान्य छपाई शैलियों से प्रेरित हैं। किसी अखबार का असली लोगो या हूबहू पेज-कॉपी इस्तेमाल नहीं किया गया है।</p>
+    </section>
+    <section className="story-builder-panel">
+      <div className="template-gallery-heading"><div><h3>खबर लिखें → अखबार पेज तैयार करें</h3><p>अपनी असली खबर भरें। ऐप उसी टेक्स्ट से संपादन योग्य पेज और कॉलम बनाएगा—कोई खबर या उद्धरण खुद से नहीं गढ़ेगा।</p></div><span>स्थानीय लेआउट टूल</span></div>
+      <div className="story-builder-grid">
+        <label>खबर की हेडलाइन<input value={storyTitle} onChange={(event) => setStoryTitle(event.target.value)} maxLength={220} placeholder="मुख्य खबर की हेडलाइन लिखें" /></label>
+        <label>सेक्शन<select value={storySection} onChange={(event) => setStorySection(event.target.value)}><option>मुख्य समाचार</option><option>शहर समाचार</option><option>प्रदेश</option><option>देश-दुनिया</option><option>शिक्षा</option><option>खेल</option><option>व्यापार</option><option>मनोरंजन</option><option>संपादकीय</option></select></label>
+        <label>डिजाइन शैली<select value={storyStyle} onChange={(event) => setStoryStyle(event.target.value)}><option value="classic">Classic</option><option value="school">School</option><option value="community">Community</option><option value="company">Company</option><option value="vintage">Vintage</option><option value="celebration">Celebration</option><option value="kids">Kids</option></select></label>
+        <label>रिपोर्टर / बायलाइन<input value={storyByline} onChange={(event) => setStoryByline(event.target.value)} maxLength={80} placeholder="रिपोर्टर का नाम (वैकल्पिक)" /></label>
+        <label>तारीख<input value={storyDate} onChange={(event) => setStoryDate(event.target.value)} maxLength={30} /></label>
+        <label className="story-builder-body">पूरी खबर<textarea value={storyText} onChange={(event) => setStoryText(event.target.value)} rows={5} maxLength={12000} placeholder="अपनी सत्यापित खबर यहाँ लिखें..." /></label>
+      </div>
+      <button className="auth-submit" type="button" onClick={createStoryPage} disabled={!storyTitle.trim() || !storyText.trim()}>+ खबर से अखबार पेज बनाएँ</button>
     </section>
     <section className="template-gallery" style={{ marginTop: 20 }}>
       <div className="template-gallery-heading"><div><h3>Template Library</h3><p>Admin द्वारा प्रकाशित डिज़ाइन चुनें। वही पेज एडिटर में खुलेगा।</p></div><span>{savedTemplates.length} सेव टेम्पलेट</span></div>
