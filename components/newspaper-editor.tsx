@@ -711,7 +711,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       image: ["फोटो का विवरण", 24, 530, 330, 180],
       ad: ["विज्ञापन स्थान", 390, 530, 345, 160],
       section: ["स्थानीय समाचार", 24, 105, 712, 32],
-      rule: ["", 24, 145, 712, 4],
+      rule: ["", 24, 390, 712, 2],
     };
     const [text, x, y, w, h] = defaults[kind];
     const created = item(kind, text, x, Math.min(y, height - 70), w, Math.min(h, height - 20), { columns: kind === "article" ? columns : undefined });
@@ -973,7 +973,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         <label className="add-photo">फोटो जोड़ें<input type="file" accept="image/*" onChange={(e) => addPhoto(e.target.files?.[0])} /></label>
         <button onClick={() => add("ad")}>विज्ञापन बॉक्स</button>
         <button onClick={() => add("section")}>रंगीन पट्टी / सेक्शन</button>
-        <button onClick={() => add("rule")}>लाइन जोड़ें</button>
+        <button onClick={() => add("rule")}>खबरों के बीच लाइन लगाएँ</button>
         <button onClick={() => add("headline")}>सब-हेडिंग जोड़ें</button>
         <button onClick={() => add("article")}>अतिरिक्त लेख कॉलम</button>
         <hr />
@@ -1038,6 +1038,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
           </>}
           {selected.kind !== "image" && selected.kind !== "rule" && <label>अक्षरों का रंग<input type="color" value={selected.color} onChange={(e) => updateItem(selected.id, { color: e.target.value })} /></label>}
           {selected.kind !== "image" && selected.kind !== "rule" && <label>बॉक्स / बैकग्राउंड का रंग<input type="color" value={selected.background === "transparent" ? "#ffffff" : selected.background} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label>}
+          {selected.kind === "rule" && <><label>लाइन की मोटाई<input type="range" min="1" max="12" value={Math.max(1, Math.min(12, selected.h))} onChange={(e) => updateItem(selected.id, { h: Number(e.target.value) })} /></label><label>लाइन का रंग<input type="color" value={selected.background || "#252525"} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label><label>लाइन की लंबाई<input type="range" min="80" max={PAGE_WIDTH} value={selected.w} onChange={(e) => updateItem(selected.id, { w: Number(e.target.value) })} /></label></>}
           {selected.kind === "article" && <label>खबर के कॉलम<select value={selected.columns || 1} onChange={(e) => updateItem(selected.id, { columns: Number(e.target.value) })}>{[1,2,3,4,5,6].map((v) => <option key={v} value={v}>{v} कॉलम</option>)}</select></label>}
           <details className="design-advanced">
             <summary>जगह और आकार बदलें</summary>
@@ -1051,7 +1052,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       </aside>
     </div>
     {!draftLoaded && <p className="editor-saving-note">आपका पुराना डिजाइन देखा जा रहा है...</p>}
-    <p className="editor-saving-note">एडिटर टूल: ड्रैग-एंड-ड्रॉप, आकार बदलना, फोटो क्रॉप/बदलना, टेक्स्ट फॉर्मेटिंग, रंग, कॉलम, ऑब्जेक्ट कॉपी, लेयर क्रम, संरेखण, कई पेज, PDF आयात, ऑनलाइन सेव, PDF डाउनलोड और प्रिंट प्रीव्यू।</p>
+    <p className="editor-saving-note">खबरों के बीच क्षैतिज लाइन लगाएँ; लाइन चुनकर उसकी मोटाई, रंग और लंबाई बदलें। लाइन को पेज पर खींचकर खबरों के बीच सही जगह रखें।</p>
     {cropRequest && <PhotoCropDialog src={cropRequest.src} onApply={applyCroppedPhoto} onCancel={cancelPhotoCrop} />}
   </section>;
 }
