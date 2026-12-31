@@ -809,14 +809,15 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
 
 
   useEffect(() => {
-    if (!importedFile) return;
+    const sourceFile = importedFile;
+    if (!sourceFile) return;
     let cancelled = false;
     let loadingTask: { destroy: () => Promise<void> } | null = null;
     async function importPdf() {
       setBusy(true);
       setStatus("PDF जाँची जा रही है और पेज पढ़े जा रहे हैं...");
       try {
-        const bytes = new Uint8Array(await importedFile.arrayBuffer());
+        const bytes = new Uint8Array(await sourceFile.arrayBuffer());
         const signature = new TextDecoder().decode(bytes.subarray(0, 5));
         if (signature !== "%PDF-") throw new Error("चुनी गई फ़ाइल असली PDF नहीं लगती। कृपया .pdf फ़ाइल चुनें।");
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
