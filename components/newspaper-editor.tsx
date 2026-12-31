@@ -25,6 +25,7 @@ export default function NewspaperEditor({ file, onClose }: Props) {
     async function load() {
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
         const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
         const loaded: Page[] = [];
         for (let i = 1; i <= pdf.numPages; i++) {
@@ -34,7 +35,7 @@ export default function NewspaperEditor({ file, onClose }: Props) {
           c.width = Math.ceil(viewport.width); c.height = Math.ceil(viewport.height);
           const ctx = c.getContext("2d");
           if (!ctx) continue;
-          await p.render({ canvas: c, canvasContext: ctx, viewport }).promise;
+          await p.render({ canvasContext: ctx, viewport }).promise;
           loaded.push({ width: c.width, height: c.height, background: c.toDataURL("image/png") });
         }
         if (!cancelled) { setPages(loaded); setStatus(loaded.length + " पेज तैयार हैं"); }
