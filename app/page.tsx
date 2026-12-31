@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signOut, type User } from "firebase/auth";
-import { collection, addDoc, onSnapshot, orderBy, query, serverTimestamp, doc, updateDoc, deleteDoc } from "firebase/firestore";
+import { collection, addDoc, getDocs, onSnapshot, orderBy, query, serverTimestamp, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { firebaseAuth, firestoreDb } from "@/utils/firebase/client";
 import NewspaperEditor from "@/components/newspaper-editor";
 
@@ -16,6 +16,7 @@ type NewspaperProject = {
 
 const languages = ["हिंदी", "English", "मराठी", "ગુજરાતી"];
 const pageSizes = ["Broadsheet", "Berliner", "Tabloid", "A4"];
+const projectKey = (project: NewspaperProject) => `${project.name.trim().toLocaleLowerCase()}::${(project.newspaperName || project.name).trim().toLocaleLowerCase()}`;
 
 export default function Home() {
   const [language, setLanguage] = useState("हिंदी");
@@ -32,6 +33,17 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const creatingProject = useRef(false);
+  const groupedProjects = useMemo(() => {
+    const groups = new Map<string, { project: NewspaperProject; count: number }>();
+    for (const project of projects) {
+      const key = projectKey(project);
+      const existing = groups.get(key);
+      if (existing) existing.count += 1;
+      else groups.set(key, { project, count: 1 });
+    }
+    return Array.from(groups.values());
+  }, [projects]);
 
   useEffect(() => onAuthStateChanged(firebaseAuth, setUser), []);
 
@@ -62,10 +74,27 @@ export default function Home() {
 
   async function createProject(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!user || !projectName.trim()) return;
-    setBusy(true); setError("");
+    if (!user || !projectName.trim() || creatingProject.current) return;
+    creatingProject.current = true;
+    setBusy(true); setError(""); setMessage("");
+    const normalizedName = projectName.trim().toLocaleLowerCase();
+    const normalizedPaperName = (newspaperName.trim() || projectName.trim()).toLocaleLowerCase();
     try {
-      const created = await addDoc(collection(firestoreDb, "users", user.uid, "projects"), {
+      const projectCollection = collection(firestoreDb, "users", user.uid, "projects");
+      const existingSnapshot = await getDocs(projectCollection);
+      const existing = existingSnapshot.docs
+        .map((item) => ({ id: item.id, ...item.data() } as NewspaperProject))
+        .find((item) => item.name.trim().toLocaleLowerCase() === normalizedName
+          && (item.newspaperName || item.name).trim().toLocaleLowerCase() === normalizedPaperName);
+      if (existing) {
+        setActiveProject(existing);
+        setLanguage(existing.language || language);
+        setPageSize(existing.pageSize || pageSize);
+        setProjectName(""); setNewspaperName("");
+        setMessage("इसी नाम का अखबार पहले से है। नया डुप्लिकेट नहीं बनाया गया; पुराना प्रोजेक्ट खोल दिया है।");
+        return;
+      }
+      const created = await addDoc(projectCollection, {
         name: projectName.trim(),
         newspaperName: newspaperName.trim() || projectName.trim(),
         language,
@@ -77,7 +106,7 @@ export default function Home() {
       setMessage("आपका अलग अखबार प्रोजेक्ट बन गया है।");
       setActiveProject({ id: created.id, name: projectName.trim(), newspaperName: newspaperName.trim() || projectName.trim(), language, pageSize });
     } catch (e) { setError(e instanceof Error ? e.message : "प्रोजेक्ट नहीं बन पाया। Firebase Firestore सेटिंग जाँचें।"); }
-    finally { setBusy(false); }
+    finally { creatingProject.current = false; setBusy(false); }
   }
 
   async function saveProjectSettings() {
@@ -152,9 +181,10 @@ export default function Home() {
 
         <div className="project-list">
           {projects.length === 0 ? <p className="empty-projects">अभी कोई प्रोजेक्ट नहीं है। ऊपर नाम लिखकर पहला अखबार बनाएँ।</p> :
-            projects.map((project) => <article className={activeProject?.id === project.id ? "project-card selected" : "project-card"} key={project.id}>
+            groupedProjects.map(({ project, count }) => <article className={activeProject && projectKey(activeProject) === projectKey(project) ? "project-card selected" : "project-card"} key={projectKey(project)}>
               <button className="project-open" type="button" onClick={() => { setActiveProject(project); setLanguage(project.language || "हिंदी"); setPageSize(project.pageSize || "Broadsheet"); clearPdf(); }}>
                 <strong>{project.newspaperName || project.name}</strong><span>{project.name} · {project.pageSize || "Broadsheet"} · {project.language || "हिंदी"}</span>
+                {count > 1 && <small className="duplicate-note">{count} समान नाम वाले रिकॉर्ड एक साथ दिखाए गए हैं</small>}
               </button>
               <button className="project-delete" type="button" onClick={() => removeProject(project)} aria-label="प्रोजेक्ट हटाएँ">हटाएँ</button>
             </article>)}
