@@ -3,6 +3,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { createClient } from "@/utils/supabase/client";
 import type { User } from "@supabase/supabase-js";
+import PdfDocumentPreview from "@/components/pdf-document-preview";
 
 const languages = ["हिंदी", "English", "मराठी", "ગુજરાતી"];
 
@@ -10,6 +11,7 @@ export default function Home() {
   const [language, setLanguage] = useState("हिंदी");
   const [fileName, setFileName] = useState("");
   const [pdfUrl, setPdfUrl] = useState("");
+  const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "signup" | "reset">("login");
@@ -36,6 +38,7 @@ export default function Home() {
     }
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
     setFileName(file.name);
+    setPdfFile(file);
     setPdfUrl(URL.createObjectURL(file));
   }
 
@@ -125,14 +128,14 @@ export default function Home() {
         {fileName && (
           <div className="file-info">
             <div><span className="pdf-icon">PDF</span><div><strong>{fileName}</strong><small>फाइल चुनी गई — अभी केवल इस ब्राउज़र में</small></div></div>
-            <button onClick={() => { setFileName(""); setPdfUrl(""); }} type="button">हटाएँ</button>
+            <button onClick={() => { setFileName(""); setPdfFile(null); setPdfUrl(""); }} type="button">हटाएँ</button>
           </div>
         )}
 
         {pdfUrl ? (
           <div className="preview">
             <div className="preview-heading"><strong>PDF Preview</strong><a href={pdfUrl} target="_blank" rel="noreferrer">नई विंडो में खोलें ↗</a></div>
-            <iframe title="PDF preview" src={pdfUrl} />
+            {pdfFile && <PdfDocumentPreview file={pdfFile} />}
           </div>
         ) : (
           <div className="next-steps">
