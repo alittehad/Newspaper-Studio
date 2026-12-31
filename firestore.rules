@@ -1,14 +1,11 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Each signed-in user can access only their own user document and subcollections.
     match /users/{userId} {
       allow read, write: if request.auth != null && request.auth.uid == userId;
 
-      // Newspaper projects belong exclusively to the account in the path.
       match /projects/{projectId} {
-        allow read, delete: if request.auth != null
-          && request.auth.uid == userId;
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
 
         allow create: if request.auth != null
           && request.auth.uid == userId
@@ -32,20 +29,18 @@ service cloud.firestore {
           && request.resource.data.newspaperName == resource.data.newspaperName
           && request.resource.data.language in ['हिंदी', 'English', 'मराठी', 'ગુજરાતી']
           && request.resource.data.pageSize in ['Broadsheet', 'Berliner', 'Tabloid', 'A4'];
-      }
 
-      // A private design document is available only inside its owner's project.
-      match /designs/{designId} {
-        allow read, delete: if request.auth != null && request.auth.uid == userId;
-        allow create, update: if request.auth != null
-          && request.auth.uid == userId
-          && request.resource.data.keys().hasOnly(['design', 'updatedAt'])
-          && request.resource.data.design is string
-          && request.resource.data.design.size() <= 850000;
+        match /designs/{designId} {
+          allow read, delete: if request.auth != null && request.auth.uid == userId;
+          allow create, update: if request.auth != null
+            && request.auth.uid == userId
+            && request.resource.data.keys().hasOnly(['design', 'updatedAt'])
+            && request.resource.data.design is string
+            && request.resource.data.design.size() <= 850000;
+        }
       }
     }
 
-    // Deny every document path not explicitly allowed above.
     match /{document=**} {
       allow read, write: if false;
     }
