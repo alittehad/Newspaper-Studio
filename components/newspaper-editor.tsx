@@ -724,6 +724,41 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     return () => { cancelled = true; };
   }, [importedFile]);
 
+  async function importReferenceImage(file?: File) {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setStatus("कृपया JPG, PNG या WebP अखबार पेज की फोटो चुनें।");
+      return;
+    }
+    setBusy(true);
+    setStatus("रेफरेंस पेज तैयार हो रहा है...");
+    try {
+      const background = await compressImage(file);
+      const blankPage: DesignPage = {
+        label: "रेफरेंस से टेम्पलेट",
+        pdfBackground: background,
+        items: [],
+      };
+      setPages([blankPage]);
+      setPageIndex(0);
+      setSelectedId(null);
+      setTemplate("reference-import");
+      userChangedDesign.current = true;
+      setStatus("रेफरेंस पेज जुड़ गया। अब इसके ऊपर टेक्स्ट, कॉलम, फोटो और विज्ञापन के editable बॉक्स रखें।");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "रेफरेंस फोटो आयात नहीं हो पाई।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function removeReferenceBackground() {
+    setPages((old) => old.map((pg, index) => index === pageIndex
+      ? { ...pg, pdfBackground: undefined, label: pg.label || "नया टेम्पलेट" }
+      : pg));
+    setStatus("रेफरेंस बैकग्राउंड हट गया। ऊपर बनाए गए editable बॉक्स बने रहेंगे।");
+  }
+
   function updateItem(id: string, patch: Partial<DesignItem>) {
     setPages((old) => old.map((pg, index) => index === pageIndex ? { ...pg, items: pg.items.map((entry) => entry.id === id ? { ...entry, ...patch } : entry) } : pg));
   }
@@ -999,6 +1034,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       </select></label>
       <label>प्रिंट स्टाइल<select value={colorMode} onChange={(e) => setColorMode(e.target.value as "color" | "mono")}><option value="color">रंगीन अखबार</option><option value="mono">सादा / ब्लैक-एंड-व्हाइट</option></select></label>
       <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept="application/pdf,.pdf" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) setImportedFile(picked); }} /></label>
+      <label className="pdf-import-control">अखबार पेज की फोटो से टेम्पलेट बनाएँ<input type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) void importReferenceImage(picked); e.currentTarget.value = ""; }} /></label>
     </div>
     <section className="template-gallery">
       <div className="template-gallery-heading"><div><h3>बड़े अखबारों जैसी तैयार डिजाइन</h3><p>नमूना देखकर चुनें। चुनते ही पेज का लेआउट बदल जाएगा; फिर अपना नाम, खबर और फोटो डालें।</p></div><span>25 सिंगल पेज + 5 पूरे अखबार</span></div>
@@ -1050,6 +1086,11 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     <div className="design-workspace">
       <aside className="design-sidebar">
         <h3>अखबार में जोड़ें</h3>
+        {current.pdfBackground && <div className="reference-template-tools">
+          <strong>रेफरेंस पेज</strong>
+          <p>यह मूल पेज सिर्फ संदर्भ के लिए है। इसके ऊपर अपने editable टेक्स्ट, फोटो और कॉलम रखें।</p>
+          <button type="button" onClick={removeReferenceBackground}>रेफरेंस हटाएँ, अपना डिजाइन रखें</button>
+        </div>}
         <button onClick={() => add("masthead")}>अखबार का नाम</button>
         <button onClick={() => add("headline")}>बड़ी हेडलाइन</button>
         <button onClick={() => add("article")}>खबर / लेख</button>
