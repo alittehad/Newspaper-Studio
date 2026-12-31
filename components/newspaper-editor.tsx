@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
 import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
 import { firebaseAuth } from "@/utils/firebase/client";
+import { onAuthStateChanged } from "firebase/auth";
 import { firestoreDb } from "@/utils/firebase/client";
 import FabricNewspaperCanvas from "@/components/fabric-newspaper-canvas";
 import RichStoryEditor from "@/components/rich-story-editor";
@@ -702,10 +703,14 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
 
   useEffect(() => {
     let live = true;
-    async function loadTemplateLibrary() {
+    const unsubscribe = onAuthStateChanged(firebaseAuth, async (user) => {
+      if (!user) {
+        if (live) { setIsAdmin(false); setSavedTemplates([]); }
+        return;
+      }
       try {
-        const token = await firebaseAuth.currentUser?.getIdTokenResult();
-        const admin = token?.claims?.admin === true;
+        const token = await user.getIdTokenResult();
+        const admin = token.claims.admin === true;
         if (!live) return;
         setIsAdmin(admin);
         const source = collection(firestoreDb, "newspaperTemplates");
@@ -716,11 +721,10 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
           return { id: entry.id, title: String(data.title || "बिना नाम का टेम्पलेट"), category: String(data.category || "अन्य"), size: String(data.size || "Broadsheet"), design: String(data.design || "") };
         }));
       } catch {
-        if (live) setStatus("टेम्पलेट लाइब्रेरी अभी लोड नहीं हो पाई।");
+        if (live) setStatus("टेम्पलेट लाइब्रेरी लोड नहीं हो पाई। Firebase rules और Admin claim जाँचें।");
       }
-    }
-    void loadTemplateLibrary();
-    return () => { live = false; };
+    });
+    return () => { live = false; unsubscribe(); };
   }, [userId]);
 
 
