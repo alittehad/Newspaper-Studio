@@ -20,6 +20,7 @@ type DesignItem = {
   background: string;
   columns?: number;
   align?: "left" | "center" | "right";
+  fontFamily?: "serif" | "sans";
 };
 type DesignPage = { items: DesignItem[]; pdfBackground?: string };
 type Props = {
@@ -43,9 +44,9 @@ const makeId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? c
 
 function item(kind: Kind, text: string, x: number, y: number, w: number, h: number, extra: Partial<DesignItem> = {}): DesignItem {
   const defaults: Record<Kind, Partial<DesignItem>> = {
-    masthead: { fontSize: 43, color: "#141414", background: "transparent", align: "center" },
-    headline: { fontSize: 29, color: "#111111", background: "transparent", align: "left" },
-    article: { fontSize: 14, color: "#202020", background: "transparent", columns: 3, align: "left" },
+    masthead: { fontSize: 43, color: "#141414", background: "transparent", align: "center", fontFamily: "serif" },
+    headline: { fontSize: 29, color: "#111111", background: "transparent", align: "left", fontFamily: "serif" },
+    article: { fontSize: 14, color: "#202020", background: "transparent", columns: 3, align: "left", fontFamily: "sans" },
     image: { fontSize: 14, color: "#ffffff", background: "#e8ece9" },
     ad: { fontSize: 21, color: "#242424", background: "#f0eee8", align: "center" },
     section: { fontSize: 16, color: "#ffffff", background: "#1c604c", align: "left" },
@@ -132,6 +133,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   const [busy, setBusy] = useState(false);
   const [columns, setColumns] = useState(3);
   const [template, setTemplate] = useState("classic");
+  const [colorMode, setColorMode] = useState<"color" | "mono">("color");
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [importedFile, setImportedFile] = useState<File | null>(file || null);
   const current = pages[pageIndex] || { items: [] };
@@ -145,9 +147,9 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         const ref = doc(firestoreDb, "users", userId, "projects", projectId, "designs", "current");
         const snap = await getDoc(ref);
         if (snap.exists() && live) {
-          const saved = JSON.parse(String(snap.data().design || "")) as { name?: string; size?: string; pages?: DesignPage[] };
+          const saved = JSON.parse(String(snap.data().design || "")) as { name?: string; size?: string; colorMode?: "color" | "mono"; pages?: DesignPage[] };
           if (saved.pages?.length) {
-            setPages(saved.pages); setName(saved.name || newspaperName); setSize(saved.size || pageSize);
+            setPages(saved.pages); setName(saved.name || newspaperName); setSize(saved.size || pageSize); setColorMode(saved.colorMode || "color");
             setStatus("आपका पिछला डिजाइन खुल गया।");
           }
         }
@@ -269,7 +271,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   async function saveDesign() {
     setBusy(true); setStatus("डिजाइन ऑनलाइन सेव हो रहा है...");
     try {
-      const design = JSON.stringify({ version: 1, name, size, pages });
+      const design = JSON.stringify({ version: 1, name, size, colorMode, pages });
       if (design.length > 850000 || new TextEncoder().encode(design).length > 850000) throw new Error("डिजाइन बड़ा है। कुछ फोटो हटाकर फिर सेव करें।");
       await setDoc(doc(firestoreDb, "users", userId, "projects", projectId, "designs", "current"), { design, updatedAt: serverTimestamp() });
       setStatus("डिजाइन आपके अकाउंट में ऑनलाइन सेव हो गया।");
@@ -304,7 +306,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
             ctx.fillStyle = entry.background; if (entry.background !== "transparent") ctx.fillRect(entry.x, entry.y, entry.w, entry.h);
           }
           const isHeadline = entry.kind === "headline" || entry.kind === "masthead";
-          ctx.font = (isHeadline || entry.kind === "masthead" ? "bold " : "") + entry.fontSize + "px " + (entry.kind === "masthead" ? "Georgia, serif" : "Arial, sans-serif");
+          ctx.font = (isHeadline || entry.kind === "masthead" ? "bold " : "") + entry.fontSize + "px " + (entry.fontFamily === "serif" || entry.kind === "masthead" || entry.kind === "headline" ? "Georgia, serif" : "Arial, sans-serif");
           ctx.fillStyle = entry.color; ctx.textBaseline = "top";
           const pad = entry.kind === "ad" || entry.kind === "section" ? 9 : 0;
           const maxWidth = entry.w - pad * 2;
@@ -326,6 +328,14 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
               ctx.fillText(line, lineX, entry.y + pad + row * lineHeight, colCount > 1 ? colWidth : undefined);
             }
           }
+        }
+        if (colorMode === "mono") {
+          const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          for (let i = 0; i < pixels.data.length; i += 4) {
+            const gray = Math.round(pixels.data[i] * 0.299 + pixels.data[i + 1] * 0.587 + pixels.data[i + 2] * 0.114);
+            pixels.data[i] = gray; pixels.data[i + 1] = gray; pixels.data[i + 2] = gray;
+          }
+          ctx.putImageData(pixels, 0, 0);
         }
         const embedded = await output.embedPng(canvas.toDataURL("image/png"));
         const pdfPage = output.addPage([dimensions.width * 72 / 25.4, dimensions.height * 72 / 25.4]);
@@ -349,6 +359,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       <label>पेज आकार<select value={size} onChange={(e) => setSize(e.target.value)}>{Object.keys(SIZE_MM).map((v) => <option key={v}>{v}</option>)}</select></label>
       <label>लेख के कॉलम<select value={columns} onChange={(e) => setColumns(Number(e.target.value))}>{[1,2,3,4,5,6].map((v) => <option key={v} value={v}>{v} कॉलम</option>)}</select></label>
       <label>तैयार डिजाइन<select value={template} onChange={(e) => applyTemplate(e.target.value)}><option value="classic">क्लासिक अखबार</option><option value="modern">मॉडर्न अखबार</option><option value="breaking">ब्रेकिंग न्यूज़</option><option value="blank">खाली पेज</option></select></label>
+      <label>प्रिंट स्टाइल<select value={colorMode} onChange={(e) => setColorMode(e.target.value as "color" | "mono")}><option value="color">रंगीन अखबार</option><option value="mono">सादा / ब्लैक-एंड-व्हाइट</option></select></label>
       <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept="application/pdf,.pdf" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) setImportedFile(picked); }} /></label>
     </div>
     <div className="design-workspace">
@@ -370,9 +381,9 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       </aside>
       <div className="design-stage">
         <div className="design-stage-toolbar"><button disabled={pageIndex === 0} onClick={() => { setPageIndex(pageIndex - 1); setSelectedId(null); }}>← पिछला पेज</button><span>डिजाइन पर क्लिक करके आइटम चुनें और खींचकर जगह बदलें</span><button disabled={pageIndex >= pages.length - 1} onClick={() => { setPageIndex(pageIndex + 1); setSelectedId(null); }}>अगला पेज →</button></div>
-        <div className="newspaper-page" style={{ aspectRatio: `${PAGE_WIDTH} / ${height}` }} onPointerDown={() => setSelectedId(null)}>
+        <div className="newspaper-page" style={{ aspectRatio: `${PAGE_WIDTH} / ${height}`, filter: colorMode === "mono" ? "grayscale(1)" : "none" }} onPointerDown={() => setSelectedId(null)}>
           {current.pdfBackground && <img className="page-pdf-background" src={current.pdfBackground} alt="PDF background" />}
-          {current.items.map((entry) => <div key={entry.id} onPointerDown={(e) => { setSelectedId(entry.id); moveItem(entry.id, e); }} className={`design-item kind-${entry.kind} ${selectedId === entry.id ? "chosen" : ""}`} style={{ left: entry.x / PAGE_WIDTH * 100 + "%", top: entry.y / height * 100 + "%", width: entry.w / PAGE_WIDTH * 100 + "%", height: entry.h / height * 100 + "%", color: entry.color, background: entry.kind === "image" && entry.image ? "transparent" : entry.background, fontSize: `clamp(7px, ${entry.fontSize / PAGE_WIDTH * 100}cqw, 42px)`, textAlign: entry.align || "left", columnCount: entry.kind === "article" ? entry.columns || 1 : 1 }}>
+          {current.items.map((entry) => <div key={entry.id} onPointerDown={(e) => { setSelectedId(entry.id); moveItem(entry.id, e); }} className={`design-item kind-${entry.kind} ${selectedId === entry.id ? "chosen" : ""}`} style={{ left: entry.x / PAGE_WIDTH * 100 + "%", top: entry.y / height * 100 + "%", width: entry.w / PAGE_WIDTH * 100 + "%", height: entry.h / height * 100 + "%", color: entry.color, background: entry.kind === "image" && entry.image ? "transparent" : entry.background, fontSize: `clamp(7px, ${entry.fontSize / PAGE_WIDTH * 100}cqw, 42px)`, fontFamily: entry.fontFamily === "serif" || entry.kind === "masthead" || entry.kind === "headline" ? "Georgia, serif" : "Arial, sans-serif", textAlign: entry.align || "left", columnCount: entry.kind === "article" ? entry.columns || 1 : 1 }}>
             {entry.kind === "image" && entry.image ? <img src={entry.image} alt={entry.text || "अखबार फोटो"} /> : entry.text}
           </div>)}
         </div>
@@ -382,6 +393,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         {selected ? <>
           <label>टेक्स्ट<textarea value={selected.text || ""} onChange={(e) => updateItem(selected.id, { text: e.target.value })} rows={5} /></label>
           <label>फॉन्ट साइज<input type="number" min="8" max="72" value={selected.fontSize} onChange={(e) => updateItem(selected.id, { fontSize: Math.max(8, Number(e.target.value)) })} /></label>
+          <label>फॉन्ट<select value={selected.fontFamily || "sans"} onChange={(e) => updateItem(selected.id, { fontFamily: e.target.value === "serif" ? "serif" : "sans" })}><option value="sans">सादा</option><option value="serif">अखबारी / सेरिफ</option></select></label>
           <label>टेक्स्ट रंग<input type="color" value={selected.color} onChange={(e) => updateItem(selected.id, { color: e.target.value })} /></label>
           {(selected.kind === "ad" || selected.kind === "section") && <label>बैकग्राउंड रंग<input type="color" value={selected.background === "transparent" ? "#ffffff" : selected.background} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label>}
           {selected.kind === "article" && <label>कॉलम<select value={selected.columns || 1} onChange={(e) => updateItem(selected.id, { columns: Number(e.target.value) })}>{[1,2,3,4,5,6].map((v) => <option key={v}>{v}</option>)}</select></label>}
