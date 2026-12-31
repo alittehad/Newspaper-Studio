@@ -33,6 +33,16 @@ service cloud.firestore {
           && request.resource.data.language in ['हिंदी', 'English', 'मराठी', 'ગુજરાતી']
           && request.resource.data.pageSize in ['Broadsheet', 'Berliner', 'Tabloid', 'A4'];
       }
+
+      // A private design document is available only inside its owner's project.
+      match /designs/{designId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.keys().hasOnly(['design', 'updatedAt'])
+          && request.resource.data.design is string
+          && request.resource.data.design.size() <= 850000;
+      }
     }
 
     // Deny every document path not explicitly allowed above.
