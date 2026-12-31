@@ -55,3 +55,22 @@ button, input { font: inherit; }
 footer { padding: 0 20px 28px; text-align: center; color: #8993a1; font-size: 11px; }
 footer span { margin: 0 6px; color: #26735c; }
 @media (max-width: 600px) { .topbar { height: 62px; padding: 0 16px; } .status { display: none; } .brand { font-size: 15px; } .hero { padding: 48px 18px 30px; } .workspace { padding: 20px 16px; } .file-tag { display: none; } .feature-grid { grid-template-columns: 1fr; } .preview iframe { height: 480px; } }
+.account-actions { display: flex; align-items: center; gap: 12px; }
+.account-email { max-width: 210px; overflow: hidden; text-overflow: ellipsis; color: #647083; font-size: 12px; }
+.notice { padding: 11px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; }
+.success-notice { color: #20674f; background: #edf7f1; border: 1px solid #d5eadc; }
+.error-notice { color: #a3372c; background: #fff1ef; border: 1px solid #f2d2ce; }
+.modal-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 18px; background: #10182888; }
+.auth-modal { position: relative; width: min(440px, 100%); padding: 30px; border-radius: 16px; background: white; box-shadow: 0 24px 80px #10182833; }
+.modal-close { position: absolute; top: 12px; right: 15px; border: 0; background: transparent; color: #667085; font-size: 27px; cursor: pointer; }
+.auth-modal h2 { margin: 12px 0 7px; font-size: 23px; }
+.auth-intro { margin: 0 0 22px; color: #778292; font-size: 13px; }
+.auth-modal form { display: flex; flex-direction: column; gap: 9px; }
+.auth-modal label { margin-top: 5px; color: #344054; font-size: 12px; font-weight: 700; }
+.auth-modal input { width: 100%; padding: 12px; border: 1px solid #d8e0e5; border-radius: 8px; outline: none; }
+.auth-modal input:focus { border-color: #26735c; box-shadow: 0 0 0 3px #26735c18; }
+.auth-submit { margin-top: 8px; padding: 12px; border: 0; border-radius: 8px; background: #26735c; color: white; font-weight: 700; cursor: pointer; }
+.auth-submit:disabled { opacity: .6; cursor: wait; }
+.auth-links { display: flex; justify-content: space-between; gap: 12px; margin-top: 17px; flex-wrap: wrap; }
+.auth-links button { border: 0; background: transparent; color: #26735c; font-size: 12px; cursor: pointer; padding: 3px 0; }
+@media (max-width: 600px) { .account-email { display: none; } .auth-modal { padding: 25px 20px; } }
