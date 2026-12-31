@@ -20,6 +20,7 @@ export default function PdfDocumentPreview({ file }: Props) {
       setPageCount(0);
       try {
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.mjs", import.meta.url).toString();
         const bytes = new Uint8Array(await file.arrayBuffer());
         pdf = await pdfjs.getDocument({ data: bytes }).promise;
         if (cancelled) return;
@@ -47,7 +48,7 @@ export default function PdfDocumentPreview({ file }: Props) {
           heading.textContent = `पेज ${pageNumber} / ${pdf.numPages}`;
           wrapper.append(heading, canvas);
           container.append(wrapper);
-          await page.render({ canvas, canvasContext: context, viewport }).promise;
+          await page.render({ canvasContext: context, viewport }).promise;
         }
       } catch (cause) {
         if (!cancelled) setError(cause instanceof Error ? cause.message : "PDF नहीं खुल सकी।");
