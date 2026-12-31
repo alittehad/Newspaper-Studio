@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { firestoreDb } from "@/utils/firebase/client";
@@ -664,6 +664,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   const [template, setTemplate] = useState("classic");
   const [colorMode, setColorMode] = useState<"color" | "mono">("color");
   const [draftLoaded, setDraftLoaded] = useState(false);
+  const userChangedDesign = useRef(false);
   const [importedFile, setImportedFile] = useState<File | null>(file || null);
   const [cropRequest, setCropRequest] = useState<{ src: string; fileName: string; targetId: string | null } | null>(null);
   const current = pages[pageIndex] || { items: [] };
@@ -677,7 +678,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       try {
         const ref = doc(firestoreDb, "users", userId, "projects", projectId, "designs", "current");
         const snap = await getDoc(ref);
-        if (snap.exists() && live) {
+        if (snap.exists() && live && !userChangedDesign.current) {
           const saved = JSON.parse(String(snap.data().design || "")) as { name?: string; size?: string; colorMode?: "color" | "mono"; template?: string; pages?: DesignPage[] };
           if (saved.pages?.length) {
             setPages(saved.pages); setName(saved.name || newspaperName); setSize(saved.size || pageSize); setColorMode(saved.colorMode || "color"); setTemplate(saved.template || "classic");
@@ -742,6 +743,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     setSelectedId(created.id);
   }
   function applyTemplate(value: string) {
+    userChangedDesign.current = true;
     setTemplate(value);
     const editionPages = makeFullEdition(value, name);
     if (editionPages) {
