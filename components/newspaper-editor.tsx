@@ -821,9 +821,44 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
           const context = canvas.getContext("2d");
           if (!context) continue;
           await pdfPage.render({ canvasContext: context, viewport }).promise;
-          imported.push({ items: [], pdfBackground: canvas.toDataURL("image/jpeg", 0.8) });
+
+          // Keep the rendered page as a visual reference for photos, rules and artwork,
+          // while extracting native PDF text into independent editable newspaper objects.
+          const textContent = await pdfPage.getTextContent();
+          const scaleX = PAGE_WIDTH / Math.max(1, viewport.width);
+          const scaleY = height / Math.max(1, viewport.height);
+          const editableText: DesignItem[] = [];
+          for (const raw of textContent.items as Array<{ str?: string; transform?: number[]; width?: number; height?: number; fontName?: string }>) {
+            const value = (raw.str || "").replace(/\\s+/g, " ").trim();
+            if (!value || !raw.transform || raw.transform.length < 6) continue;
+            const baseline = viewport.convertToViewportPoint(raw.transform[4], raw.transform[5]);
+            const fontHeight = Math.max(7, Math.min(72,
+              Math.hypot(raw.transform[2] || 0, raw.transform[3] || 0) * viewport.scale * scaleY
+            ));
+            const boxWidth = Math.max(18, Math.min(PAGE_WIDTH, (raw.width || fontHeight * value.length * 0.48) * viewport.scale * scaleX));
+            const boxHeight = Math.max(fontHeight * 1.45, (raw.height || fontHeight) * viewport.scale * scaleY * 1.35);
+            const x = Math.max(0, Math.min(PAGE_WIDTH - boxWidth, baseline[0] * scaleX));
+            const y = Math.max(0, Math.min(height - boxHeight, (baseline[1] - fontHeight * 1.12) * scaleY));
+            const kind: Kind = fontHeight >= 19 ? "headline" : "article";
+            editableText.push(item(kind, value, x, y, boxWidth, boxHeight, {
+              fontSize: fontHeight,
+              columns: 1,
+              fontFamily: fontHeight >= 19 ? "serif" : "sans",
+              color: "#171717",
+              // White backing masks the old rasterized text while preserving the
+              // original page artwork beneath and around each editable text run.
+              background: "#ffffff",
+              align: "left",
+            }));
+          }
+          imported.push({ items: editableText, pdfBackground: canvas.toDataURL("image/jpeg", 0.8) });
         }
-        if (!cancelled && imported.length) { imported.forEach((pg, index) => { pg.label = "PDF पेज " + (index + 1); }); setPages(imported); setPageIndex(0); setStatus(imported.length + " PDF पेज आयात हुए। आप इनके ऊपर नए आइटम लगा सकते हैं।"); }
+        if (!cancelled && imported.length) {
+          imported.forEach((pg, index) => { pg.label = "PDF पेज " + (index + 1); });
+          const editableCount = imported.reduce((total, pg) => total + pg.items.length, 0);
+          setPages(imported); setPageIndex(0); setSelectedId(null);
+          setStatus(imported.length + " PDF पेज आयात हुए; " + editableCount + " मूल टेक्स्ट बॉक्स संपादन योग्य बनाए गए। फोटो/ग्राफिक्स रेफरेंस बैकग्राउंड में रहेंगे।");
+        }
         await pdf.destroy();
       } catch { if (!cancelled) setStatus("PDF आयात नहीं हो सकी।"); }
       finally { if (!cancelled) setBusy(false); }
@@ -1155,8 +1190,9 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
             const img = await imageFromSource(entry.image);
             ctx.drawImage(img, entry.x, entry.y, entry.w, entry.h); continue;
           }
-          if (entry.kind === "ad" || entry.kind === "section") {
-            ctx.fillStyle = entry.background; if (entry.background !== "transparent") ctx.fillRect(entry.x, entry.y, entry.w, entry.h);
+          if (entry.background && entry.background !== "transparent") {
+            ctx.fillStyle = entry.background;
+            ctx.fillRect(entry.x, entry.y, entry.w, entry.h);
           }
           const isHeadline = entry.kind === "headline" || entry.kind === "masthead";
           const family = entry.fontFamily === "serif" || isHeadline ? '"Noto Serif Devanagari", Georgia, serif' : '"Noto Sans Devanagari", Arial, sans-serif';
@@ -1384,12 +1420,19 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
           {selected.kind !== "image" && selected.kind !== "rule" && <label>बॉक्स / बैकग्राउंड का रंग<input type="color" value={selected.background === "transparent" ? "#ffffff" : selected.background} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label>}
           {selected.kind === "rule" && <><label>लाइन की मोटाई<input type="range" min="1" max="12" value={Math.max(1, Math.min(12, selected.h))} onChange={(e) => updateItem(selected.id, { h: Number(e.target.value) })} /></label><label>लाइन का रंग<input type="color" value={selected.background || "#252525"} onChange={(e) => updateItem(selected.id, { background: e.target.value })} /></label><label>लाइन की लंबाई<input type="range" min="80" max={PAGE_WIDTH} value={selected.w} onChange={(e) => updateItem(selected.id, { w: Number(e.target.value) })} /></label></>}
           {selected.kind === "article" && <label>खबर के कॉलम<select value={selected.columns || 1} onChange={(e) => updateItem(selected.id, { columns: Number(e.target.value) })}>{[1,2,3,4,5,6].map((v) => <option key={v} value={v}>{v} कॉलम</option>)}</select></label>}
-          <details className="design-advanced">
-            <summary>जगह और आकार बदलें</summary>
+          <details className="design-advanced" open={current.label?.startsWith("PDF पेज")}>
+            <summary>सटीक माप और जगह (mm / pt)</summary>
+            <div className="pdf-measure-grid">
+              <label>X स्थान (mm)<input type="number" min="0" max={SIZE_MM[size].width} step="0.1" value={(selected.x * SIZE_MM[size].width / PAGE_WIDTH).toFixed(1)} onChange={(e) => { const value = Number(e.target.value); if (Number.isFinite(value)) updateItem(selected.id, { x: Math.max(0, Math.min(PAGE_WIDTH - selected.w, value * PAGE_WIDTH / SIZE_MM[size].width)) }); }} /></label>
+              <label>Y स्थान (mm)<input type="number" min="0" max={SIZE_MM[size].height} step="0.1" value={(selected.y * SIZE_MM[size].height / height).toFixed(1)} onChange={(e) => { const value = Number(e.target.value); if (Number.isFinite(value)) updateItem(selected.id, { y: Math.max(0, Math.min(height - selected.h, value * height / SIZE_MM[size].height)) }); }} /></label>
+              <label>चौड़ाई (mm)<input type="number" min="1" max={SIZE_MM[size].width} step="0.1" value={(selected.w * SIZE_MM[size].width / PAGE_WIDTH).toFixed(1)} onChange={(e) => { const value = Number(e.target.value); if (Number.isFinite(value) && value > 0) { const w = Math.min(PAGE_WIDTH, value * PAGE_WIDTH / SIZE_MM[size].width); updateItem(selected.id, { w, x: Math.min(selected.x, PAGE_WIDTH - w) }); } }} /></label>
+              <label>ऊँचाई (mm)<input type="number" min="1" max={SIZE_MM[size].height} step="0.1" value={(selected.h * SIZE_MM[size].height / height).toFixed(1)} onChange={(e) => { const value = Number(e.target.value); if (Number.isFinite(value) && value > 0) { const h = Math.min(height, value * height / SIZE_MM[size].height); updateItem(selected.id, { h, y: Math.min(selected.y, height - h) }); } }} /></label>
+            </div>
+            {selected.kind !== "image" && selected.kind !== "rule" && <label>फॉन्ट आकार (pt)<input type="number" min="4" max="120" step="0.5" value={(selected.fontSize * SIZE_MM[size].width / PAGE_WIDTH * 72 / 25.4).toFixed(1)} onChange={(e) => { const value = Number(e.target.value); if (Number.isFinite(value) && value > 0) updateItem(selected.id, { fontSize: Math.max(4, Math.min(120, value * 25.4 / 72 * PAGE_WIDTH / SIZE_MM[size].width)) }); }} /></label>}
             <label>बाएँ-दाएँ जगह<input type="range" min="0" max={Math.max(0, PAGE_WIDTH - selected.w)} value={Math.min(selected.x, PAGE_WIDTH - selected.w)} onChange={(e) => updateItem(selected.id, { x: Number(e.target.value) })} /></label>
             <label>ऊपर-नीचे जगह<input type="range" min="0" max={Math.max(0, height - selected.h)} value={Math.min(selected.y, height - selected.h)} onChange={(e) => updateItem(selected.id, { y: Number(e.target.value) })} /></label>
-            <label>चौड़ाई<input type="range" min="60" max={PAGE_WIDTH} value={selected.w} onChange={(e) => updateItem(selected.id, { w: Number(e.target.value), x: Math.min(selected.x, PAGE_WIDTH - Number(e.target.value)) })} /></label>
-            <label>ऊँचाई<input type="range" min="35" max={Math.round(height)} value={selected.h} onChange={(e) => updateItem(selected.id, { h: Number(e.target.value), y: Math.min(selected.y, height - Number(e.target.value)) })} /></label>
+            <label>चौड़ाई (त्वरित आकार)<input type="range" min="30" max={PAGE_WIDTH} value={Math.min(PAGE_WIDTH, selected.w)} onChange={(e) => updateItem(selected.id, { w: Number(e.target.value), x: Math.min(selected.x, PAGE_WIDTH - Number(e.target.value)) })} /></label>
+            <label>ऊँचाई (त्वरित आकार)<input type="range" min="18" max={Math.round(height)} value={Math.min(height, selected.h)} onChange={(e) => updateItem(selected.id, { h: Number(e.target.value), y: Math.min(selected.y, height - Number(e.target.value)) })} /></label>
           </details>
           <button type="button" className="delete-design-item" onClick={() => { setPages((old) => old.map((pg, index) => index === pageIndex ? { ...pg, items: pg.items.filter((entry) => entry.id !== selected.id) } : pg)); setSelectedId(null); }}>चुना हुआ हटाएँ</button>
         </> : <p>पेज पर जिस खबर, फोटो या बॉक्स को बदलना है, उसे एक बार चुनें। टेक्स्ट यहीं लिखें। पेज पर खींचकर उसकी जगह बदलें।</p>}
