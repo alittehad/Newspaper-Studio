@@ -109,7 +109,9 @@ async function imageFromSource(src: string): Promise<HTMLImageElement> {
 }
 
 async function compressImage(file: File): Promise<string> {
-  const source = await imageFromSource(URL.createObjectURL(file));
+  const objectUrl = URL.createObjectURL(file);
+  const source = await imageFromSource(objectUrl);
+  URL.revokeObjectURL(objectUrl);
   const scale = Math.min(1, 1400 / Math.max(source.width, source.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(source.width * scale);
@@ -268,7 +270,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     setBusy(true); setStatus("डिजाइन ऑनलाइन सेव हो रहा है...");
     try {
       const design = JSON.stringify({ version: 1, name, size, pages });
-      if (design.length > 850000) throw new Error("डिजाइन बड़ा है। कुछ फोटो हटाकर फिर सेव करें।");
+      if (design.length > 850000 || new TextEncoder().encode(design).length > 850000) throw new Error("डिजाइन बड़ा है। कुछ फोटो हटाकर फिर सेव करें।");
       await setDoc(doc(firestoreDb, "users", userId, "projects", projectId, "designs", "current"), { design, updatedAt: serverTimestamp() });
       setStatus("डिजाइन आपके अकाउंट में ऑनलाइन सेव हो गया।");
     } catch (error) { setStatus(error instanceof Error ? error.message : "ऑनलाइन सेव नहीं हो पाया।"); }
