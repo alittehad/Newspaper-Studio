@@ -470,3 +470,12 @@ footer span { margin: 0 6px; color: #26735c; }
 .template-preview-item.kind-section { font-weight:800; }
 .template-preview-item.kind-rule { padding:0; border:0; }
 .template-preview-item.kind-headline,.template-preview-item.kind-masthead { text-overflow:clip; }
+
+.story-builder-panel { margin: 22px 0; padding: 20px; border: 1px solid #dfe8e2; border-radius: 12px; background: #fbfdfc; }
+.story-builder-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 16px 0; }
+.story-builder-grid label { display: grid; gap: 6px; color: #344054; font-size: 12px; font-weight: 700; }
+.story-builder-grid input, .story-builder-grid select, .story-builder-grid textarea { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #d8e0e5; border-radius: 8px; background: #fff; color: #182230; font: inherit; font-size: 13px; }
+.story-builder-grid textarea { resize: vertical; line-height: 1.6; }
+.story-builder-body { grid-column: 1 / -1; }
+.story-builder-panel > .auth-submit { min-width: 230px; }
+@media (max-width: 600px) { .story-builder-grid { grid-template-columns: 1fr; } .story-builder-body { grid-column: auto; } .story-builder-panel { padding: 15px; } }
