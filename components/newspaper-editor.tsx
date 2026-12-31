@@ -816,7 +816,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         } else blocks.push({ lines: [line], x: line.x, y: line.y, right: line.right, bottom: line.bottom });
       }
       const detected: DesignItem[] = blocks.map((block) => {
-        const text = block.lines.sort((a, b) => a.y - b.y).map((line) => line.text).join("\\n");
+        const text = block.lines.sort((a, b) => a.y - b.y).map((line) => line.text).join("\n");
         const w = Math.max(55, Math.min(PAGE_WIDTH - 8, block.right - block.x));
         const h = Math.max(24, block.bottom - block.y + 8);
         const headline = h / Math.max(1, block.lines.length) >= 18 || (block.lines.length <= 2 && w >= 260);
@@ -866,7 +866,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       setPages(saved.pages); setPageIndex(0); setSelectedId(null);
       if (saved.size && SIZE_MM[saved.size]) setSize(saved.size);
       setColorMode(saved.colorMode || "color");
-      setTemplate("library:" + entry.title);
+      setTemplate("library");
       setStatus("लाइब्रेरी का टेम्पलेट खुल गया। अब इसे अपने अखबार के लिए संपादित करें।");
     } catch (error) { setStatus(error instanceof Error ? error.message : "टेम्पलेट नहीं खुला।"); }
   }
@@ -1145,7 +1145,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       <label>पेज आकार<select value={size} onChange={(e) => changePageSize(e.target.value)}>{Object.keys(SIZE_MM).map((v) => <option key={v}>{v}</option>)}</select></label>
       <label>लेख के कॉलम<select value={columns} onChange={(e) => setColumns(Number(e.target.value))}>{[1,2,3,4,5,6].map((v) => <option key={v} value={v}>{v} कॉलम</option>)}</select></label>
       <label>तैयार अखबार टेम्पलेट<select value={template} onChange={(e) => applyTemplate(e.target.value)}>
-        <optgroup label="आम अखबार"><option value="classic">क्लासिक अखबार</option><option value="modern">मॉडर्न अखबार</option><option value="compact">कॉम्पैक्ट अखबार</option><option value="breaking">ब्रेकिंग न्यूज़</option><option value="photo">फोटो मुख्य पेज</option><option value="blank">खाली पेज</option></optgroup>
+        <option value="library">Admin लाइब्रेरी टेम्पलेट</option><optgroup label="आम अखबार"><option value="classic">क्लासिक अखबार</option><option value="modern">मॉडर्न अखबार</option><option value="compact">कॉम्पैक्ट अखबार</option><option value="breaking">ब्रेकिंग न्यूज़</option><option value="photo">फोटो मुख्य पेज</option><option value="blank">खाली पेज</option></optgroup>
         <optgroup label="समाचार श्रेणी"><option value="local">लोकल / शहर समाचार</option><option value="sports">खेल समाचार</option><option value="business">बिज़नेस / व्यापार</option><option value="education">शिक्षा / करियर</option><option value="entertainment">मनोरंजन</option><option value="editorial">संपादकीय / विचार</option><option value="sunday">रविवार विशेष</option><option value="classified">विज्ञापन / क्लासीफाइड</option></optgroup>
         <optgroup label="बड़े अखबारों जैसी शैली"><option value="hindi-national">हिंदी राष्ट्रीय दैनिक</option><option value="hindi-regional">हिंदी क्षेत्रीय संस्करण</option><option value="hindi-premium">हिंदी प्रीमियम दैनिक</option><option value="english-general">अंग्रेज़ी जनरल डेली</option><option value="english-serious">अंग्रेज़ी गंभीर दैनिक</option><option value="investigative">खोजी रिपोर्ट अखबार</option><option value="financial-daily">फाइनेंशियल डेली</option><option value="metro-tabloid">मुंबई सिटी टैब्लॉइड</option></optgroup>
         <optgroup label="भाषा आधारित"><option value="marathi">मराठी अखबार</option><option value="gujarati">ગુજરાતી અખબાર</option><option value="english">English Newspaper</option></optgroup>
