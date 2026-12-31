@@ -26,10 +26,11 @@ type Props = {
   colorMode: "color" | "mono";
   selectedId: string | null;
   onSelect: (id: string | null) => void;
-  onItemChange: (id: string, patch: Partial<FabricDesignItem>) => void;
+  backgroundImage?: string;
+  onItemChange: (id: string, patch: Pick<FabricDesignItem, "x" | "y" | "w" | "h">) => void;
 };
 
-export default function FabricNewspaperCanvas({ items, height, colorMode, selectedId, onSelect, onItemChange }: Props) {
+export default function FabricNewspaperCanvas({ items, height, colorMode, selectedId, backgroundImage, onSelect, onItemChange }: Props) {
   const elementRef = useRef<HTMLCanvasElement>(null);
   const canvasRef = useRef<any>(null);
   const selectedRef = useRef(selectedId);
@@ -60,6 +61,14 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
         stopContextMenu: true,
       });
       canvasRef.current = canvas;
+
+      if (backgroundImage) {
+        try {
+          const background = await fabric.FabricImage.fromURL(backgroundImage);
+          background.set({ left: 0, top: 0, scaleX: 760 / Math.max(1, background.width || 1), scaleY: height / Math.max(1, background.height || 1), selectable: false, evented: false });
+          canvas.backgroundImage = background;
+        } catch { /* Keep the white page if the imported PDF background cannot be loaded. */ }
+      }
 
       const common = {
         selectable: true,
@@ -172,7 +181,7 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
         void canvas.dispose();
       }
     };
-  }, [items, height, colorMode]);
+  }, [items, height, colorMode, backgroundImage]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
