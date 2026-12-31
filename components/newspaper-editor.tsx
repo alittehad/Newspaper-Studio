@@ -143,6 +143,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   useEffect(() => {
     let live = true;
     async function restore() {
+      if (file) { if (live) setDraftLoaded(true); return; }
       try {
         const ref = doc(firestoreDb, "users", userId, "projects", projectId, "designs", "current");
         const snap = await getDoc(ref);
@@ -158,7 +159,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     }
     void restore();
     return () => { live = false; };
-  }, [userId, projectId, newspaperName, pageSize]);
+  }, [userId, projectId, newspaperName, pageSize, file]);
 
   useEffect(() => { setImportedFile(file || null); }, [file]);
 
