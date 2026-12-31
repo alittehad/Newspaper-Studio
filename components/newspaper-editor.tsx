@@ -753,9 +753,13 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       setStatus(editionPages.length + " पेज का पूरा अखबार टेम्पलेट खुल गया। सभी पेज नीचे दिख रहे हैं।");
       return;
     }
-    setPages((old) => old.map((pg, index) => index === pageIndex ? makeTemplate(value, name) : pg));
+    // A single-page template is a fresh page design, not a replacement for
+    // just the currently selected page in a previously loaded multi-page edition.
+    // Reset to exactly one page so old edition pages cannot silently remain.
+    setPages([makeTemplate(value, name)]);
+    setPageIndex(0);
     setSelectedId(null);
-    setStatus("नया पेज डिजाइन चुना गया।");
+    setStatus("नया " + (value === "blank" ? "खाली" : "अखबार") + " पेज डिजाइन खुल गया।");
   }
   function moveItem(id: string, event: React.PointerEvent<HTMLDivElement>) {
     event.stopPropagation();
@@ -993,7 +997,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
                 height: entry.h / previewHeight * 100 + "%",
                 background: entry.kind === "image" && entry.image ? "transparent" : entry.background,
                 color: entry.color,
-                fontSize: Math.max(2, Math.min(6, entry.fontSize * 0.12)) + "px",
+                fontSize: Math.max(1, entry.fontSize * (112 / PAGE_WIDTH)) + "px",
                 columnCount: entry.kind === "article" ? entry.columns || 1 : 1,
                 textAlign: entry.align || "left",
               }}>
@@ -1017,7 +1021,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
           <span className="page-overview-label"><b>{String(index + 1).padStart(2, "0")}</b>{pg.label || "अखबार पेज"}</span>
           <span className="page-thumb-paper" style={{ aspectRatio: `760 / ${height}` }}>
             {pg.pdfBackground && <img className="page-thumb-background" src={pg.pdfBackground} alt="" />}
-            {pg.items.map((entry) => <span key={entry.id} className={`page-thumb-item kind-${entry.kind}`} style={{ left: entry.x / PAGE_WIDTH * 100 + "%", top: entry.y / height * 100 + "%", width: entry.w / PAGE_WIDTH * 100 + "%", height: entry.h / height * 100 + "%", background: entry.kind === "image" && entry.image ? "transparent" : entry.background, color: entry.color, fontSize: Math.max(2, Math.min(7, entry.fontSize * 0.13)) + "px", columnCount: entry.kind === "article" ? entry.columns || 1 : 1 }}>
+            {pg.items.map((entry) => <span key={entry.id} className={`page-thumb-item kind-${entry.kind}`} style={{ left: entry.x / PAGE_WIDTH * 100 + "%", top: entry.y / height * 100 + "%", width: entry.w / PAGE_WIDTH * 100 + "%", height: entry.h / height * 100 + "%", background: entry.kind === "image" && entry.image ? "transparent" : entry.background, color: entry.color, fontSize: Math.max(1, entry.fontSize * (150 / PAGE_WIDTH)) + "px", columnCount: entry.kind === "article" ? entry.columns || 1 : 1 }}>
               {entry.kind === "image" && entry.image ? <img src={entry.image} alt="" /> : entry.text}
             </span>)}
           </span>
