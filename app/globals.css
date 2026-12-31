@@ -340,3 +340,50 @@ footer span { margin: 0 6px; color: #26735c; }
   .template-preview { width:min(100%,104px); }
   .template-choice strong { font-size:11px; }
 }
+
+
+/* Complete newspaper edition packs and all-page navigator */
+.template-gallery-heading { align-items:flex-start; }
+.template-gallery-grid .template-choice:has(em) { min-height:250px; }
+.template-choice em { line-height:1.35; white-space:normal; }
+.template-choice:has(em):is(:hover,.active) { box-shadow:0 5px 16px #183b2815; }
+.template-choice:has(em) .template-preview { min-height:145px; }
+.template-choice:has(em) .template-preview::before { height:13%; }
+.template-rights-note { line-height:1.6; }
+.all-pages-overview { margin:0 14px 16px; padding:14px; border:1px solid #dce6df; border-radius:12px; background:#f8faf8; }
+.all-pages-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:13px; }
+.all-pages-heading h3 { margin:0; color:#20382a; font-size:16px; }
+.all-pages-heading p { margin:5px 0 0; color:#718076; font-size:12px; line-height:1.5; }
+.all-pages-heading>span { flex-shrink:0; padding:7px 11px; border-radius:20px; background:#e8f3eb; color:#236344; font-size:11px; font-weight:800; }
+.all-pages-grid { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:12px; }
+.page-overview-card { display:flex; min-width:0; flex-direction:column; align-items:stretch; gap:8px; padding:9px; border:1px solid #dfe7e1; border-radius:9px; background:#fff; cursor:pointer; text-align:left; transition:border-color .15s,box-shadow .15s,transform .15s; }
+.page-overview-card:hover { border-color:#8eb49a; transform:translateY(-2px); }
+.page-overview-card.active { border:2px solid #26735c; padding:8px; box-shadow:0 0 0 2px #26735c14; background:#f3faf5; }
+.page-overview-label { display:flex; align-items:center; gap:6px; min-height:28px; color:#324238; font-size:11px; font-weight:700; line-height:1.3; }
+.page-overview-label b { display:grid; width:23px; height:23px; flex-shrink:0; place-items:center; border-radius:5px; background:#e9f0eb; color:#26735c; font-size:10px; }
+.page-thumb-paper { position:relative; display:block; width:100%; overflow:hidden; border:1px solid #d2d9d4; background:#fff; box-shadow:0 3px 10px #17271c16; container-type:inline-size; }
+.page-thumb-background { position:absolute; inset:0; width:100%; height:100%; object-fit:fill; }
+.page-thumb-item { position:absolute; display:block; z-index:1; overflow:hidden; padding:1px; border:0; line-height:1.12; white-space:pre-wrap; overflow-wrap:anywhere; font-family:Arial,"Noto Sans Devanagari",sans-serif; }
+.page-thumb-item.kind-masthead,.page-thumb-item.kind-headline { font-family:Georgia,"Noto Serif Devanagari",serif; font-weight:800; }
+.page-thumb-item.kind-masthead { border-bottom:1px solid #333; }
+.page-thumb-item.kind-image { padding:0; }
+.page-thumb-item.kind-image img { width:100%; height:100%; object-fit:cover; }
+.page-thumb-item.kind-article { text-align:justify; column-gap:2px; line-height:1.15; }
+.page-thumb-item.kind-ad { border:1px dashed #a7aaa6; display:flex; align-items:center; justify-content:center; text-align:center; }
+.page-thumb-item.kind-section { display:flex; align-items:center; padding:2px; font-weight:700; }
+.page-thumb-item.kind-rule { padding:0; }
+.page-overview-footer { display:block; padding:6px 5px; border-radius:6px; background:#f0f4f1; color:#68766c; font-size:10px; text-align:center; font-weight:700; }
+.page-overview-card.active .page-overview-footer { background:#26735c; color:#fff; }
+.design-stage-toolbar { position:sticky; top:0; z-index:5; }
+@media(max-width:1100px) { .all-pages-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(max-width:800px) { .all-pages-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) {
+  .all-pages-overview { margin:0 8px 10px; padding:9px; }
+  .all-pages-heading { align-items:flex-start; }
+  .all-pages-heading h3 { font-size:14px; }
+  .all-pages-heading p { font-size:11px; }
+  .all-pages-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .page-overview-card { padding:7px; }
+  .page-overview-card.active { padding:6px; }
+  .page-overview-label { font-size:10px; }
+}
