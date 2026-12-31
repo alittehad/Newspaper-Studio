@@ -898,26 +898,44 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
             ctx.fillStyle = entry.background; if (entry.background !== "transparent") ctx.fillRect(entry.x, entry.y, entry.w, entry.h);
           }
           const isHeadline = entry.kind === "headline" || entry.kind === "masthead";
-          ctx.font = (isHeadline || entry.kind === "masthead" ? "bold " : "") + entry.fontSize + "px " + (entry.fontFamily === "serif" || entry.kind === "masthead" || entry.kind === "headline" ? "Georgia, serif" : "Arial, sans-serif");
+          const family = entry.fontFamily === "serif" || isHeadline ? '"Noto Serif Devanagari", Georgia, serif' : '"Noto Sans Devanagari", Arial, sans-serif';
+          const weight = isHeadline ? "bold " : "";
           ctx.fillStyle = entry.color; ctx.textBaseline = "top";
           const pad = entry.kind === "ad" || entry.kind === "section" ? 9 : 0;
           const maxWidth = entry.w - pad * 2;
-          const lineHeight = entry.fontSize * 1.3;
           const colCount = entry.kind === "article" ? Math.max(1, entry.columns || 1) : 1;
           const colGap = 15;
           const colWidth = (maxWidth - colGap * (colCount - 1)) / colCount;
-          const lines = wrapText(ctx, entry.text || "", colCount > 1 ? colWidth : maxWidth);
-          const maxLines = Math.max(1, Math.floor(entry.h / lineHeight));
+          let effectiveFontSize = Math.max(8, entry.fontSize);
+          let lines: string[] = [];
+          let lineHeight = effectiveFontSize * 1.3;
+          const wrapAtSize = (fontSize: number) => {
+            ctx.font = weight + fontSize + "px " + family;
+            return wrapText(ctx, entry.text || "", colCount > 1 ? colWidth : maxWidth);
+          };
+          lines = wrapAtSize(effectiveFontSize);
+          while (entry.kind === "article" && effectiveFontSize > 8 && Math.ceil(lines.length / colCount) > Math.floor(entry.h / (effectiveFontSize * 1.3))) {
+            effectiveFontSize -= 1;
+            lines = wrapAtSize(effectiveFontSize);
+          }
+          ctx.font = weight + effectiveFontSize + "px " + family;
+          lineHeight = effectiveFontSize * 1.3;
+          const linesPerColumn = colCount > 1 ? Math.max(1, Math.ceil(lines.length / colCount)) : lines.length;
           let lineIndex = 0;
           for (let col = 0; col < colCount && lineIndex < lines.length; col++) {
             const x = entry.x + pad + col * (colWidth + colGap);
-            const maxLinesThisCol = maxLines;
+            const maxLinesThisCol = Math.min(linesPerColumn, Math.max(1, Math.floor(entry.h / lineHeight)));
             for (let row = 0; row < maxLinesThisCol && lineIndex < lines.length; row++, lineIndex++) {
               const line = lines[lineIndex];
               let lineX = x;
               if (entry.align === "center") lineX = x + Math.max(0, (colWidth - ctx.measureText(line).width) / 2);
               if (entry.align === "right") lineX = x + Math.max(0, colWidth - ctx.measureText(line).width);
               ctx.fillText(line, lineX, entry.y + pad + row * lineHeight, colCount > 1 ? colWidth : undefined);
+            }
+            if (col < colCount - 1 && colCount > 1) {
+              ctx.fillStyle = "#d5d9d6";
+              ctx.fillRect(entry.x + pad + (col + 1) * colWidth + col * colGap + colGap / 2, entry.y + 2, 0.7, Math.max(8, entry.h - 4));
+              ctx.fillStyle = entry.color;
             }
           }
         }
