@@ -2,14 +2,10 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Newspaper Studio",
-  description: "Create, edit and publish multilingual newspapers.",
+  title: "YouTube AI Studio",
+  description: "YouTube channel dashboard for secure uploads and scheduled publishing.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return (
-    <html lang="en">
-      <body>{children}</body>
-    </html>
-  );
+  return <html lang="hi"><body>{children}</body></html>;
 }
