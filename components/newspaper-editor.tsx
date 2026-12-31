@@ -42,6 +42,27 @@ const SIZE_MM: Record<string, { width: number; height: number }> = {
 const pageHeight = (size: string) => PAGE_WIDTH * (SIZE_MM[size] || SIZE_MM.A4).height / (SIZE_MM[size] || SIZE_MM.A4).width;
 const makeId = () => typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now()) + Math.random();
 
+const TEMPLATE_CHOICES = [
+  { id: "classic", label: "क्लासिक अखबार", note: "परंपरागत मुख्य पेज" },
+  { id: "modern", label: "मॉडर्न अखबार", note: "साफ आधुनिक लेआउट" },
+  { id: "compact", label: "कॉम्पैक्ट", note: "कम जगह में ज्यादा खबर" },
+  { id: "breaking", label: "ब्रेकिंग न्यूज़", note: "बड़ी ताज़ा खबर" },
+  { id: "photo", label: "फोटो मुख्य पेज", note: "बड़ी तस्वीर के साथ" },
+  { id: "local", label: "लोकल न्यूज़", note: "शहर और वार्ड समाचार" },
+  { id: "sports", label: "खेल समाचार", note: "मैच और स्कोर" },
+  { id: "business", label: "बिज़नेस", note: "बाजार और व्यापार" },
+  { id: "education", label: "शिक्षा", note: "स्कूल, परीक्षा, करियर" },
+  { id: "entertainment", label: "मनोरंजन", note: "फिल्म और संस्कृति" },
+  { id: "editorial", label: "संपादकीय", note: "विचार और राय" },
+  { id: "sunday", label: "रविवार विशेष", note: "फीचर और खास लेख" },
+  { id: "classified", label: "क्लासीफाइड", note: "विज्ञापन पेज" },
+  { id: "marathi", label: "मराठी", note: "मराठी नमूना लेआउट" },
+  { id: "gujarati", label: "ગુજરાતી", note: "ગુજરાતી નમૂનો" },
+  { id: "english", label: "English", note: "English newspaper" },
+  { id: "blank", label: "खाली पेज", note: "शुरू से खुद डिजाइन करें" },
+] as const;
+
+
 function item(kind: Kind, text: string, x: number, y: number, w: number, h: number, extra: Partial<DesignItem> = {}): DesignItem {
   const defaults: Record<Kind, Partial<DesignItem>> = {
     masthead: { fontSize: 43, color: "#141414", background: "transparent", align: "center", fontFamily: "serif" },
@@ -517,6 +538,15 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       <label>प्रिंट स्टाइल<select value={colorMode} onChange={(e) => setColorMode(e.target.value as "color" | "mono")}><option value="color">रंगीन अखबार</option><option value="mono">सादा / ब्लैक-एंड-व्हाइट</option></select></label>
       <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept="application/pdf,.pdf" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) setImportedFile(picked); }} /></label>
     </div>
+    <details className="template-gallery">
+      <summary>अखबार के डिजाइन देखें — 17 तैयार टेम्पलेट</summary>
+      <div className="template-gallery-grid">
+        {TEMPLATE_CHOICES.map((choice) => <button type="button" key={choice.id} className={`template-choice ${template === choice.id ? "active" : ""}`} onClick={() => applyTemplate(choice.id)}>
+          <span className={`template-preview template-preview-${choice.id}`}><i /><i /><i /><i /><b /></span>
+          <strong>{choice.label}</strong><small>{choice.note}</small>
+        </button>)}
+      </div>
+    </details>
     <div className="design-workspace">
       <aside className="design-sidebar">
         <h3>अखबार में जोड़ें</h3>
