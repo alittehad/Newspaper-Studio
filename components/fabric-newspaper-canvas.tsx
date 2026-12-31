@@ -130,8 +130,9 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
         }
         if (entry.kind === "rule") {
           object = new fabric.Rect({
-            left: entry.x, top: entry.y, width: entry.w, height: Math.max(2, entry.h),
+            left: entry.x, top: entry.y, width: entry.w, height: Math.max(1, entry.h),
             fill: entry.background || "#252525", strokeWidth: 0, ...common,
+            lockScalingY: true,
           });
         } else if (entry.kind === "image" && entry.image) {
           try {
