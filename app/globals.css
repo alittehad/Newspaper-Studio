@@ -281,3 +281,62 @@ footer span { margin: 0 6px; color: #26735c; }
 .template-preview-blank { background:repeating-linear-gradient(to bottom,#fff 0 10px,#eef1ef 10px 11px); }
 @media(max-width:1100px) { .template-gallery-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
 @media(max-width:600px) { .template-gallery { margin:0 8px 10px; } .template-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:9px; } .template-choice { padding:7px; } .template-choice strong { font-size:11px; } }
+
+
+/* Always-visible gallery for the professional newspaper layout library */
+.template-gallery { margin:0 14px 16px; padding:0; border:1px solid #d9e4dc; border-radius:12px; background:#fff; }
+.template-gallery-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 18px; border-bottom:1px solid #e7eee9; background:#f8fbf9; }
+.template-gallery-heading h3 { margin:0; color:#20382a; font-size:16px; }
+.template-gallery-heading p { margin:5px 0 0; color:#6d7c71; font-size:12px; line-height:1.5; }
+.template-gallery-heading>span { flex-shrink:0; padding:7px 11px; border-radius:20px; background:#e8f3eb; color:#236344; font-size:11px; font-weight:800; }
+.template-gallery-grid { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; padding:14px; }
+.template-choice { display:flex; min-width:0; flex-direction:column; align-items:stretch; padding:11px 9px; border:1px solid #e0e7e2; border-radius:9px; background:#fbfcfb; text-align:center; cursor:pointer; transition:border-color .15s,background .15s,transform .15s; }
+.template-choice:hover { border-color:#82ad91; background:#f5faf6; transform:translateY(-2px); }
+.template-choice.active { border:2px solid #26735c; padding:10px 8px; background:#edf7f0; box-shadow:0 0 0 2px #26735c12; }
+.template-preview { position:relative; display:block; width:min(100%,112px); aspect-ratio:.69; margin:0 auto; overflow:hidden; border:1px solid #cfd8d1; background:#fff; box-shadow:0 3px 9px #17271c18; }
+.template-preview::before { content:""; position:absolute; left:6%; right:6%; top:5%; height:17%; border-bottom:3px double #2d332f; background:linear-gradient(#252d28 0 0) center 28%/52% 6px no-repeat; }
+.template-preview::after { content:""; position:absolute; left:6%; top:29%; width:42%; height:65%; background:repeating-linear-gradient(to bottom,#aeb9b1 0 1px,transparent 1px 4px); }
+.template-preview i { position:absolute; top:29%; right:6%; width:42%; height:12%; background:repeating-linear-gradient(to bottom,#bbc4bd 0 1px,transparent 1px 4px); }
+.template-preview i:nth-child(2) { top:45%; }
+.template-preview i:nth-child(3) { top:61%; }
+.template-preview i:nth-child(4) { top:77%; }
+.template-preview b { position:absolute; top:29%; left:6%; width:42%; height:16%; background:#d7e0d9; }
+.template-choice strong { display:block; min-height:30px; margin-top:10px; color:#2b3c31; font-size:12px; line-height:1.3; white-space:normal; }
+.template-choice small { display:block; min-height:29px; margin-top:4px; color:#7b887f; font-size:10px; line-height:1.4; white-space:normal; }
+.template-choice em { display:block; margin-top:8px; padding:6px 4px; border-radius:6px; background:#eef3ef; color:#587060; font-size:10px; font-style:normal; font-weight:700; }
+.template-choice.active em { background:#26735c; color:#fff; }
+.template-rights-note { margin:0; padding:0 16px 14px; color:#849087; font-size:10px; line-height:1.5; }
+.template-preview-breaking::before,.template-preview-hindi-regional::before,.template-preview-metro-tabloid::before { border-bottom:5px solid #a52d2d; }
+.template-preview-photo::after,.template-preview-entertainment::after,.template-preview-sunday::after,.template-preview-metro-tabloid::after { top:29%; left:6%; width:88%; height:37%; background:linear-gradient(135deg,#cbd7cf,#84988c); }
+.template-preview-photo i:nth-child(1),.template-preview-entertainment i:nth-child(1),.template-preview-sunday i:nth-child(1),.template-preview-metro-tabloid i:nth-child(1) { top:72%; left:6%; right:auto; width:88%; }
+.template-preview-local::after,.template-preview-sports::after,.template-preview-education::after,.template-preview-hindi-regional::after { width:36%; }
+.template-preview-local b,.template-preview-sports b,.template-preview-education b,.template-preview-hindi-regional b { width:36%; height:25%; background:#b7c9bf; }
+.template-preview-business::before,.template-preview-financial-daily::before { border-color:#294d70; }
+.template-preview-financial-daily::after { width:88%; top:37%; height:54%; background:repeating-linear-gradient(to bottom,#aeb9b1 0 1px,transparent 1px 4px); }
+.template-preview-financial-daily b { top:27%; width:88%; height:7%; background:#d8e6f2; }
+.template-preview-investigative::before { border-bottom:5px solid #9d2929; }
+.template-preview-investigative b { top:30%; width:88%; height:20%; background:#d6dcd7; }
+.template-preview-investigative::after { top:54%; height:40%; width:42%; }
+.template-preview-english-serious::before,.template-preview-english-general::before { border-bottom:5px double #252b27; }
+.template-preview-english-serious::after { left:8%; width:40%; }
+.template-preview-english-serious b { left:53%; width:39%; height:28%; background:#d8ded9; }
+.template-preview-hindi-national::after { width:42%; }
+.template-preview-hindi-national b { height:24%; background:#d5ddd7; }
+.template-preview-hindi-premium::before { background:linear-gradient(#303832 0 0) left 28%/55% 6px no-repeat; }
+.template-preview-hindi-premium b { left:55%; width:39%; height:22%; }
+.template-preview-english-general::after { width:55%; }
+.template-preview-english-general b { left:65%; width:29%; height:22%; }
+.template-preview-blank { background:repeating-linear-gradient(to bottom,#fff 0 10px,#edf0ee 10px 11px); }
+@media(max-width:1100px) { .template-gallery-grid { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media(max-width:800px) { .template-gallery-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) {
+  .template-gallery { margin:0 8px 10px; }
+  .template-gallery-heading { align-items:flex-start; padding:12px; }
+  .template-gallery-heading h3 { font-size:14px; }
+  .template-gallery-heading p { font-size:11px; }
+  .template-gallery-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; padding:9px; }
+  .template-choice { padding:9px 6px; }
+  .template-choice.active { padding:8px 5px; }
+  .template-preview { width:min(100%,104px); }
+  .template-choice strong { font-size:11px; }
+}
