@@ -1,13 +1,43 @@
 # Newspaper Studio
 
-A multilingual newspaper creation and publishing platform.
+A multilingual newspaper layout and publishing workspace built with Next.js, Fabric.js, PDF.js, pdf-lib and Firebase.
 
-## Planned features
-- Upload newspaper PDFs and recreate their layouts for editing
-- Edit pages, columns, headlines, articles, photos and advertisements
-- Hindi, English, Marathi and Gujarati support
-- Multi-page editions, reusable templates and PDF export
-- Separate owner workspaces with secure data isolation
+## Features in this repository
 
-## Initial setup
-This repository is the starting point for the Newspaper Studio application. The initial web application scaffold will be added next.
+- Hindi, English, Marathi and Gujarati newspaper layouts
+- Broadsheet, Berliner, Tabloid and A4 page sizes
+- Multi-page editable newspaper layouts, reusable templates and PDF export
+- PDF reference import, editable text extraction and OCR-assisted text recognition
+- Google sign-in, private per-user projects and Firestore draft saving
+- Firebase Storage uploads for newspaper photos and rasterized PDF page backgrounds
+
+## Firebase setup
+
+The app is already configured with the Firebase project `newspaper-studio`. The browser config can be overridden with the `NEXT_PUBLIC_FIREBASE_*` variables in `.env.local` or Vercel Project Settings. These are Firebase web-app configuration values, not server credentials.
+
+In Firebase Console for the `newspaper-studio` project:
+
+1. Authentication → Sign-in method → enable Google.
+2. Authentication → Settings → Authorized domains → add `newspaper-studio.vercel.app` and any custom domain you use.
+3. Firestore Database → create the database if it does not exist.
+4. Storage → Get started / create the default bucket.
+5. Deploy the included rules from the repository root:
+
+```bash
+firebase deploy --only firestore:rules,storage
+```
+
+Use the Firebase CLI while signed in to the same project owner account. Do not switch the app to a different Firebase project unless its web-app config, Firestore rules and Storage bucket are also configured.
+
+## Free-tier note
+
+Firebase Spark and Vercel Hobby have quotas and storage/traffic limits. This project does not enable billing or paid APIs. If the free quota is exceeded, uploads or reads may be throttled until the quota resets or the owner chooses a plan.
+
+## Local development
+
+```bash
+npm install
+npm run dev
+``
+
+Open `http://localhost:3000`.
