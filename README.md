@@ -1,48 +1,57 @@
-# Newspaper Studio
+# YouTube AI Studio
 
-A multilingual newspaper layout and publishing workspace built with Next.js, Fabric.js, PDF.js, pdf-lib and Firebase.
+A YouTube creator workspace built with Next.js 15. The first implementation focuses on secure channel connection, resumable direct video uploads, video metadata, visibility settings and scheduled publishing. The previous Newspaper Studio source remains in Git history and is not deleted.
 
-## Features in this repository
+## Current features
 
-- Hindi, English, Marathi and Gujarati newspaper layouts
-- Broadsheet, Berliner, Tabloid and A4 page sizes
-- Multi-page editable newspaper layouts, reusable templates and PDF export
-- Local story-to-newspaper-page builder with seven visual styles; it lays out only the text supplied by the user and does not invent facts or quotes
-- PDF reference import, editable text extraction and OCR-assisted text recognition
-- Google sign-in, private per-user projects and Firestore draft saving
+- Responsive Hindi-first YouTube dashboard
+- Google OAuth connection for YouTube channel access
+- Encrypted, HttpOnly browser session cookie for OAuth tokens
+- Channel name, subscriber, view and video-count overview
+- Resumable video upload directly from the browser to YouTube
+- Title, description, tags and public/unlisted/private visibility
+- Scheduled publishing and disconnect control
+- Modular structure for later Facebook and Instagram integrations
 
-## Admin template library
+## Not implemented yet
 
-See [ADMIN_SETUP.md](ADMIN_SETUP.md) for the one-time Firebase Admin custom-claim setup and template publishing steps.
+AI script generation, AI voice, automatic video editing/rendering, thumbnail generation, unattended topic research and recurring background auto-publishing are not active in this first version. The dashboard labels these as roadmap items. Upload and scheduling currently require the user to select a finished video and enter its metadata.
 
-## Firebase setup
+## Google / YouTube setup
 
-The app is already configured with the Firebase project `newspaper-studio`. The browser config can be overridden with the `NEXT_PUBLIC_FIREBASE_*` variables in `.env.local` or Vercel Project Settings. These are Firebase web-app configuration values, not server credentials.
+1. Open Google Cloud Console and select or create a project.
+2. Enable **YouTube Data API v3**.
+3. Configure the OAuth consent screen. Add your Google account as a test user while the app is in Testing.
+4. Create an OAuth Client ID with application type **Web application**.
+5. Add this exact redirect URI to Authorized redirect URIs: your deployed app URL + `/api/youtube/callback`.
+6. Add these environment variables in Vercel Project Settings → Environment Variables (and locally in `.env.local`):
+   - `GOOGLE_CLIENT_ID`
+   - `GOOGLE_CLIENT_SECRET`
+   - `YOUTUBE_REDIRECT_URI` (exactly the URI registered above)
+   - `YOUTUBE_TOKEN_ENCRYPTION_KEY` (generate with `openssl rand -base64 32`)
+   - `NEXT_PUBLIC_APP_URL` (your deployed app origin)
+7. Redeploy after setting environment variables.
+8. Open the app and choose **Google से YouTube कनेक्ट करें**.
 
-In Firebase Console for the `newspaper-studio` project:
+Never commit OAuth client secrets or the token encryption key. The session cookie is HttpOnly and stores encrypted token data. Use HTTPS in production.
 
-1. Authentication → Sign-in method → enable Google.
-2. Authentication → Settings → Authorized domains → add `newspaper-studio.vercel.app` and any custom domain you use.
-3. Firestore Database → create the database if it does not exist.
-4. Deploy the included Firestore rules from the repository root:
+## API quota and Google verification notes
 
-```bash
-firebase deploy --only firestore:rules
-```
-
-Use the Firebase CLI while signed in to the same project owner account. Do not switch the app to a different Firebase project unless its web-app config and Firestore rules are also configured.
-
-Photos and PDF page images are stored inside the saved Firestore design document as compressed data. Firestore documents are limited to 1 MiB; the editor enforces an 850 KB design limit. Keep images small and use fewer photos per page. This avoids enabling Cloud Storage or switching to a paid billing plan.
+YouTube Data API has quota limits. Upload operations consume quota, and Google OAuth apps using YouTube scopes may need verification before broad public use. While the OAuth consent screen is in Testing, refresh tokens can expire after a limited period; add the account as a test user and plan for production verification before offering the service to other users. A newly created Google Cloud project may also need YouTube API quota access configured.
 
 ## Free-tier note
 
-Firebase Spark and Vercel Hobby have quotas and storage/traffic limits. This project does not enable billing or paid APIs. If the free quota is exceeded, uploads or reads may be throttled until the quota resets or the owner chooses a plan.
+The app is designed to start with free/open-source tools and existing free tiers. Vercel Hobby, Firebase Spark (if used later), Google APIs and future AI/video providers have quotas and restrictions. Unlimited video rendering or unlimited AI generation at ₹0 cannot be guaranteed. This code does not enable billing or paid plans.
 
-## Local development
+## Development
 
 ```bash
 npm install
 npm run dev
-``
+```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. For local OAuth, register `http://localhost:3000/api/youtube/callback` in Google Cloud and set the same value in `YOUTUBE_REDIRECT_URI`.
+
+## Future expansion
+
+Facebook and Instagram agents can be added later without replacing the YouTube dashboard.
