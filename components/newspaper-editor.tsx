@@ -60,6 +60,14 @@ const TEMPLATE_CHOICES = [
   { id: "gujarati", label: "ગુજરાતી", note: "ગુજરાતી નમૂનો" },
   { id: "english", label: "English", note: "English newspaper" },
   { id: "blank", label: "खाली पेज", note: "शुरू से खुद डिजाइन करें" },
+  { id: "hindi-national", label: "हिंदी राष्ट्रीय दैनिक", note: "जागरण / भास्कर जैसी ब्रॉडशीट शैली" },
+  { id: "hindi-regional", label: "हिंदी क्षेत्रीय संस्करण", note: "अमर उजाला / राजस्थान पत्रिका जैसी शैली" },
+  { id: "hindi-premium", label: "हिंदी प्रीमियम दैनिक", note: "हिंदुस्तान / NBT जैसी आधुनिक शैली" },
+  { id: "english-general", label: "अंग्रेज़ी जनरल डेली", note: "बड़े अंग्रेज़ी दैनिक जैसी शैली" },
+  { id: "english-serious", label: "अंग्रेज़ी गंभीर दैनिक", note: "The Hindu जैसी संपादकीय शैली" },
+  { id: "investigative", label: "खोजी रिपोर्ट अखबार", note: "Indian Express जैसी रिपोर्ट-केंद्रित शैली" },
+  { id: "financial-daily", label: "फाइनेंशियल डेली", note: "Economic Times जैसी बिज़नेस शैली" },
+  { id: "metro-tabloid", label: "मुंबई सिटी टैब्लॉइड", note: "Mid-Day जैसी कॉम्पैक्ट शहर शैली" },
 ] as const;
 
 
@@ -82,7 +90,116 @@ function makeTemplate(template: string, name: string): DesignPage {
   const line = item("rule", "", 24, 94, 712, 4);
   const strip = (text: string, background = "#1c604c") => item("section", text, 24, 108, 712, 30, { fontSize: 15, background });
   const story = "यहाँ खबर की पूरी जानकारी लिखें। रिपोर्ट, जरूरी तथ्य, बयान और पाठकों के लिए उपयोगी जानकारी जोड़ें।";
-  const smallStory = "इस खबर का विवरण यहाँ लिखें।";
+  const smallStory = "इस खबर का विवरण यहाँ लिखें。";
+
+  // Original, editable layouts inspired by common Indian newspaper design families.
+  if (template === "hindi-national") return paper([
+    item("masthead", name, 24, 12, 712, 76, { fontSize: 48, align: "center", fontFamily: "serif" }),
+    item("rule", "", 24, 94, 712, 3),
+    strip("राष्ट्रीय  |  देश-दुनिया  |  प्रदेश  |  कारोबार  |  खेल", "#173b2e"),
+    item("headline", "देश की सबसे बड़ी खबर की मुख्य सुर्खी यहाँ लिखें", 24, 151, 712, 100, { fontSize: 38, align: "center" }),
+    item("image", "मुख्य समाचार की बड़ी तस्वीर", 24, 265, 420, 250),
+    item("article", story, 465, 265, 271, 250, { columns: 2, fontSize: 13 }),
+    item("headline", "दूसरी प्रमुख खबर", 24, 532, 220, 50, { fontSize: 22 }),
+    item("article", smallStory, 24, 590, 220, 250, { columns: 2, fontSize: 12 }),
+    item("headline", "प्रदेश की बड़ी खबर", 265, 532, 220, 50, { fontSize: 22 }),
+    item("article", smallStory, 265, 590, 220, 250, { columns: 2, fontSize: 12 }),
+    item("headline", "आज का विशेष विश्लेषण", 505, 532, 231, 50, { fontSize: 22 }),
+    item("article", story, 505, 590, 231, 250, { columns: 2, fontSize: 12 }),
+  ]);
+
+  if (template === "hindi-regional") return paper([
+    item("masthead", name, 24, 12, 712, 72, { fontSize: 46, align: "center" }),
+    item("rule", "", 24, 91, 712, 4),
+    strip("आपका शहर  |  जिला  |  तहसील  |  आसपास", "#8d2b22"),
+    item("headline", "शहर और प्रदेश की सबसे अहम खबर", 24, 151, 712, 86, { fontSize: 35 }),
+    item("image", "स्थानीय समाचार की मुख्य तस्वीर", 24, 250, 350, 230),
+    item("article", story, 390, 250, 346, 230, { columns: 2, fontSize: 13 }),
+    item("headline", "नगर की समस्याएँ और जनता की आवाज़", 24, 500, 350, 54, { fontSize: 23 }),
+    item("article", story, 24, 564, 350, 280, { columns: 2, fontSize: 12 }),
+    item("headline", "जिले की अन्य खबरें", 390, 500, 346, 54, { fontSize: 23 }),
+    item("article", smallStory, 390, 564, 346, 280, { columns: 2, fontSize: 12 }),
+  ]);
+
+  if (template === "hindi-premium") return paper([
+    item("masthead", name, 24, 14, 712, 70, { fontSize: 44, align: "left", fontFamily: "serif" }),
+    item("rule", "", 24, 91, 712, 2),
+    strip("आज का संस्करण  •  राजनीति  •  समाज  •  विचार  •  जीवनशैली", "#304b42"),
+    item("headline", "आज की सबसे बड़ी खबर — साफ़ और प्रभावशाली प्रस्तुति", 24, 153, 470, 92, { fontSize: 33 }),
+    item("image", "मुख्य खबर की तस्वीर", 515, 153, 220, 170),
+    item("article", story, 24, 260, 470, 330, { columns: 3, fontSize: 13 }),
+    item("headline", "देश और दुनिया से", 515, 345, 220, 50, { fontSize: 21 }),
+    item("article", smallStory, 515, 405, 220, 185, { columns: 2, fontSize: 12 }),
+    item("rule", "", 24, 610, 712, 2),
+    item("headline", "विशेष रिपोर्ट और पाठकों के विचार", 24, 628, 712, 54, { fontSize: 25 }),
+    item("article", story, 24, 690, 712, 190, { columns: 4, fontSize: 12 }),
+  ]);
+
+  if (template === "english-general") return paper([
+    item("masthead", name, 24, 12, 712, 78, { fontSize: 48, align: "center", fontFamily: "serif" }),
+    item("rule", "", 24, 96, 712, 4),
+    strip("NATION  |  WORLD  |  CITY  |  BUSINESS  |  SPORTS", "#253d56"),
+    item("headline", "Write the lead headline of today's edition", 24, 153, 712, 96, { fontSize: 37, fontFamily: "serif" }),
+    item("image", "Add the lead news photograph", 24, 265, 420, 250),
+    item("article", "Write the full report here with facts, quotes and context for readers.", 465, 265, 271, 250, { columns: 2, fontSize: 13, fontFamily: "serif" }),
+    item("headline", "More top stories", 24, 535, 712, 50, { fontSize: 24, fontFamily: "serif" }),
+    item("article", "Write another story here.", 24, 595, 224, 245, { columns: 2, fontSize: 12 }),
+    item("article", "Write another story here.", 268, 595, 224, 245, { columns: 2, fontSize: 12 }),
+    item("article", "Write another story here.", 512, 595, 224, 245, { columns: 2, fontSize: 12 }),
+  ]);
+
+  if (template === "english-serious") return paper([
+    item("masthead", name, 24, 16, 712, 70, { fontSize: 45, align: "center", fontFamily: "serif" }),
+    item("rule", "", 24, 94, 712, 5),
+    strip("EDITORIAL  |  NATIONAL  |  WORLD  |  CULTURE", "#343c44"),
+    item("headline", "A considered headline for the day's most important story", 60, 153, 640, 110, { fontSize: 34, align: "center", fontFamily: "serif" }),
+    item("article", "Write a detailed report with evidence, context and multiple viewpoints.", 60, 280, 300, 390, { columns: 2, fontSize: 14, fontFamily: "serif" }),
+    item("image", "Add a documentary photograph", 390, 280, 310, 220),
+    item("article", "Write the supporting details here.", 390, 515, 310, 155, { columns: 2, fontSize: 12, fontFamily: "serif" }),
+    item("rule", "", 60, 695, 640, 2),
+    item("headline", "Editorial and analysis", 60, 715, 640, 52, { fontSize: 24, align: "center", fontFamily: "serif" }),
+    item("article", story, 60, 775, 640, 150, { columns: 3, fontSize: 13, fontFamily: "serif" }),
+  ]);
+
+  if (template === "investigative") return paper([
+    item("masthead", name, 24, 12, 712, 70, { fontSize: 42, align: "left", fontFamily: "serif" }),
+    item("rule", "", 24, 90, 712, 4),
+    strip("SPECIAL INVESTIGATION  •  ग्राउंड रिपोर्ट", "#9d2929"),
+    item("headline", "बड़ा खुलासा: मुख्य जांच रिपोर्ट की दमदार हेडलाइन", 24, 150, 712, 120, { fontSize: 39, fontFamily: "serif" }),
+    item("article", "रिपोर्टर का नाम  |  स्थान  |  तारीख", 24, 278, 712, 25, { fontSize: 12, color: "#7a332e" }),
+    item("image", "जांच रिपोर्ट की मुख्य तस्वीर", 24, 318, 350, 230),
+    item("article", story, 390, 318, 346, 230, { columns: 2, fontSize: 13 }),
+    item("headline", "दस्तावेज़, तथ्य और जमीनी पड़ताल", 24, 570, 712, 55, { fontSize: 25 }),
+    item("article", story, 24, 635, 712, 250, { columns: 4, fontSize: 12 }),
+  ]);
+
+  if (template === "financial-daily") return paper([
+    item("masthead", name, 24, 12, 712, 72, { fontSize: 43, align: "left", fontFamily: "serif" }),
+    item("rule", "", 24, 92, 712, 3),
+    strip("MARKETS  •  ECONOMY  •  COMPANIES  •  PERSONAL FINANCE", "#17395c"),
+    item("section", "SENSEX  |  NIFTY  |  GOLD  |  DOLLAR  |  MARKET UPDATE", 24, 150, 712, 36, { background: "#e7eef5", color: "#17395c", fontSize: 14 }),
+    item("headline", "बाजार और अर्थव्यवस्था की मुख्य खबर", 24, 205, 470, 88, { fontSize: 34, fontFamily: "serif" }),
+    item("image", "कंपनी / बाजार की तस्वीर", 515, 205, 220, 155),
+    item("article", story, 24, 305, 470, 300, { columns: 3, fontSize: 12 }),
+    item("headline", "कंपनियों की खबरें", 515, 385, 220, 48, { fontSize: 21 }),
+    item("article", smallStory, 515, 440, 220, 165, { columns: 2, fontSize: 11 }),
+    item("rule", "", 24, 625, 712, 2),
+    item("headline", "बिज़नेस, टेक्नोलॉजी और करियर", 24, 645, 712, 48, { fontSize: 23 }),
+    item("article", story, 24, 704, 712, 185, { columns: 4, fontSize: 12 }),
+  ]);
+
+  if (template === "metro-tabloid") return paper([
+    item("masthead", name, 24, 12, 712, 70, { fontSize: 45, align: "left" }),
+    item("rule", "", 24, 90, 712, 3),
+    strip("MUMBAI  •  CITY  •  PEOPLE  •  WHAT'S ON", "#b72e32"),
+    item("headline", "शहर की आज की सबसे बड़ी और तेज़ खबर", 24, 150, 712, 92, { fontSize: 38 }),
+    item("image", "शहर की मुख्य तस्वीर", 24, 255, 712, 300),
+    item("headline", "आपके शहर की खबरें", 24, 570, 345, 50, { fontSize: 24 }),
+    item("article", story, 24, 630, 345, 245, { columns: 2, fontSize: 12 }),
+    item("headline", "लोग, लाइफस्टाइल और कार्यक्रम", 390, 570, 346, 50, { fontSize: 23 }),
+    item("article", smallStory, 390, 630, 346, 245, { columns: 2, fontSize: 12 }),
+  ]);
+
   if (template === "blank") return { items: [] };
 
   if (template === "modern") return paper([
@@ -533,20 +650,23 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       <label>तैयार अखबार टेम्पलेट<select value={template} onChange={(e) => applyTemplate(e.target.value)}>
         <optgroup label="आम अखबार"><option value="classic">क्लासिक अखबार</option><option value="modern">मॉडर्न अखबार</option><option value="compact">कॉम्पैक्ट अखबार</option><option value="breaking">ब्रेकिंग न्यूज़</option><option value="photo">फोटो मुख्य पेज</option><option value="blank">खाली पेज</option></optgroup>
         <optgroup label="समाचार श्रेणी"><option value="local">लोकल / शहर समाचार</option><option value="sports">खेल समाचार</option><option value="business">बिज़नेस / व्यापार</option><option value="education">शिक्षा / करियर</option><option value="entertainment">मनोरंजन</option><option value="editorial">संपादकीय / विचार</option><option value="sunday">रविवार विशेष</option><option value="classified">विज्ञापन / क्लासीफाइड</option></optgroup>
+        <optgroup label="बड़े अखबारों जैसी शैली"><option value="hindi-national">हिंदी राष्ट्रीय दैनिक</option><option value="hindi-regional">हिंदी क्षेत्रीय संस्करण</option><option value="hindi-premium">हिंदी प्रीमियम दैनिक</option><option value="english-general">अंग्रेज़ी जनरल डेली</option><option value="english-serious">अंग्रेज़ी गंभीर दैनिक</option><option value="investigative">खोजी रिपोर्ट अखबार</option><option value="financial-daily">फाइनेंशियल डेली</option><option value="metro-tabloid">मुंबई सिटी टैब्लॉइड</option></optgroup>
         <optgroup label="भाषा आधारित"><option value="marathi">मराठी अखबार</option><option value="gujarati">ગુજરાતી અખબાર</option><option value="english">English Newspaper</option></optgroup>
       </select></label>
       <label>प्रिंट स्टाइल<select value={colorMode} onChange={(e) => setColorMode(e.target.value as "color" | "mono")}><option value="color">रंगीन अखबार</option><option value="mono">सादा / ब्लैक-एंड-व्हाइट</option></select></label>
       <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept="application/pdf,.pdf" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) setImportedFile(picked); }} /></label>
     </div>
-    <details className="template-gallery">
-      <summary>अखबार के डिजाइन देखें — 17 तैयार टेम्पलेट</summary>
+    <section className="template-gallery">
+      <div className="template-gallery-heading"><div><h3>बड़े अखबारों जैसी तैयार डिजाइन</h3><p>नमूना देखकर चुनें। चुनते ही पेज का लेआउट बदल जाएगा; फिर अपना नाम, खबर और फोटो डालें।</p></div><span>25 डिज़ाइन</span></div>
       <div className="template-gallery-grid">
         {TEMPLATE_CHOICES.map((choice) => <button type="button" key={choice.id} className={`template-choice ${template === choice.id ? "active" : ""}`} onClick={() => applyTemplate(choice.id)}>
           <span className={`template-preview template-preview-${choice.id}`}><i /><i /><i /><i /><b /></span>
           <strong>{choice.label}</strong><small>{choice.note}</small>
+          <em>{template === choice.id ? "चुना हुआ" : "यह डिजाइन चुनें"}</em>
         </button>)}
       </div>
-    </details>
+      <p className="template-rights-note">ये मौलिक टेम्पलेट बड़े हिंदी और अंग्रेज़ी अखबारों की सामान्य छपाई शैलियों से प्रेरित हैं। किसी अखबार का असली लोगो या हूबहू पेज-कॉपी इस्तेमाल नहीं किया गया है।</p>
+    </section>
     <div className="design-workspace">
       <aside className="design-sidebar">
         <h3>अखबार में जोड़ें</h3>
