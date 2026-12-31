@@ -685,7 +685,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
           await pdfPage.render({ canvasContext: context, viewport }).promise;
           imported.push({ items: [], pdfBackground: canvas.toDataURL("image/jpeg", 0.8) });
         }
-        if (!cancelled && imported.length) { setPages(imported); setPageIndex(0); setStatus(imported.length + " PDF पेज आयात हुए। आप इनके ऊपर नए आइटम लगा सकते हैं।"); }
+        if (!cancelled && imported.length) { imported.forEach((pg, index) => { pg.label = "PDF पेज " + (index + 1); }); setPages(imported); setPageIndex(0); setStatus(imported.length + " PDF पेज आयात हुए। आप इनके ऊपर नए आइटम लगा सकते हैं।"); }
         await pdf.destroy();
       } catch { if (!cancelled) setStatus("PDF आयात नहीं हो सकी।"); }
       finally { if (!cancelled) setBusy(false); }
@@ -714,8 +714,17 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   }
   function applyTemplate(value: string) {
     setTemplate(value);
+    const editionPages = makeFullEdition(value, name);
+    if (editionPages) {
+      setPages(editionPages);
+      setPageIndex(0);
+      setSelectedId(null);
+      setStatus(editionPages.length + " पेज का पूरा अखबार टेम्पलेट खुल गया। सभी पेज नीचे दिख रहे हैं।");
+      return;
+    }
     setPages((old) => old.map((pg, index) => index === pageIndex ? makeTemplate(value, name) : pg));
     setSelectedId(null);
+    setStatus("नया पेज डिजाइन चुना गया।");
   }
   function moveItem(id: string, event: React.PointerEvent<HTMLDivElement>) {
     event.stopPropagation();
@@ -765,12 +774,14 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     setPages((old) => old.map((pg) => ({ ...pg, items: pg.items.map((entry) => entry.kind === "masthead" && entry.y < 110 ? { ...entry, text: value } : entry) })));
   }
   function newPage() {
-    setPages((old) => [...old, makeTemplate(template, name)]);
+    const pageTemplate = template.startsWith("edition-") ? { items: [], label: "नया पेज " + (pages.length + 1) } : makeTemplate(template, name);
+    setPages((old) => [...old, pageTemplate]);
     setPageIndex(pages.length); setSelectedId(null);
   }
   function duplicatePage() {
     const clone = JSON.parse(JSON.stringify(current)) as DesignPage;
     clone.items = clone.items.map((entry) => ({ ...entry, id: makeId() }));
+    clone.label = (clone.label || "पेज " + (pageIndex + 1)) + " — कॉपी";
     setPages((old) => [...old.slice(0, pageIndex + 1), clone, ...old.slice(pageIndex + 1)]);
     setPageIndex(pageIndex + 1); setSelectedId(null);
   }
@@ -874,20 +885,39 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
         <optgroup label="समाचार श्रेणी"><option value="local">लोकल / शहर समाचार</option><option value="sports">खेल समाचार</option><option value="business">बिज़नेस / व्यापार</option><option value="education">शिक्षा / करियर</option><option value="entertainment">मनोरंजन</option><option value="editorial">संपादकीय / विचार</option><option value="sunday">रविवार विशेष</option><option value="classified">विज्ञापन / क्लासीफाइड</option></optgroup>
         <optgroup label="बड़े अखबारों जैसी शैली"><option value="hindi-national">हिंदी राष्ट्रीय दैनिक</option><option value="hindi-regional">हिंदी क्षेत्रीय संस्करण</option><option value="hindi-premium">हिंदी प्रीमियम दैनिक</option><option value="english-general">अंग्रेज़ी जनरल डेली</option><option value="english-serious">अंग्रेज़ी गंभीर दैनिक</option><option value="investigative">खोजी रिपोर्ट अखबार</option><option value="financial-daily">फाइनेंशियल डेली</option><option value="metro-tabloid">मुंबई सिटी टैब्लॉइड</option></optgroup>
         <optgroup label="भाषा आधारित"><option value="marathi">मराठी अखबार</option><option value="gujarati">ગુજરાતી અખબાર</option><option value="english">English Newspaper</option></optgroup>
+        <optgroup label="पूरा अखबार — सभी पेज एक साथ"><option value="edition-hindi-national">पूरा हिंदी राष्ट्रीय दैनिक · 8 पेज</option><option value="edition-hindi-regional">पूरा हिंदी क्षेत्रीय अखबार · 6 पेज</option><option value="edition-english">पूरा अंग्रेज़ी दैनिक · 8 पेज</option><option value="edition-mumbai-city">पूरा मुंबई सिटी अखबार · 6 पेज</option><option value="edition-sunday">पूरा रविवार विशेष अंक · 8 पेज</option></optgroup>
       </select></label>
       <label>प्रिंट स्टाइल<select value={colorMode} onChange={(e) => setColorMode(e.target.value as "color" | "mono")}><option value="color">रंगीन अखबार</option><option value="mono">सादा / ब्लैक-एंड-व्हाइट</option></select></label>
       <label className="pdf-import-control">पुरानी PDF आयात करें<input type="file" accept="application/pdf,.pdf" onChange={(e) => { const picked = e.target.files?.[0]; if (picked) setImportedFile(picked); }} /></label>
     </div>
     <section className="template-gallery">
-      <div className="template-gallery-heading"><div><h3>बड़े अखबारों जैसी तैयार डिजाइन</h3><p>नमूना देखकर चुनें। चुनते ही पेज का लेआउट बदल जाएगा; फिर अपना नाम, खबर और फोटो डालें।</p></div><span>25 डिज़ाइन</span></div>
+      <div className="template-gallery-heading"><div><h3>बड़े अखबारों जैसी तैयार डिजाइन</h3><p>नमूना देखकर चुनें। चुनते ही पेज का लेआउट बदल जाएगा; फिर अपना नाम, खबर और फोटो डालें।</p></div><span>25 सिंगल पेज + 5 पूरे अखबार</span></div>
       <div className="template-gallery-grid">
         {TEMPLATE_CHOICES.map((choice) => <button type="button" key={choice.id} className={`template-choice ${template === choice.id ? "active" : ""}`} onClick={() => applyTemplate(choice.id)}>
           <span className={`template-preview template-preview-${choice.id}`}><i /><i /><i /><i /><b /></span>
           <strong>{choice.label}</strong><small>{choice.note}</small>
-          <em>{template === choice.id ? "चुना हुआ" : "यह डिजाइन चुनें"}</em>
+          <em>{template === choice.id ? "चुना हुआ" : choice.id.startsWith("edition-") ? (choice.id === "edition-hindi-regional" || choice.id === "edition-mumbai-city" ? "पूरा अंक · 6 पेज" : "पूरा अंक · 8 पेज") : "एक पेज डिजाइन"}</em>
         </button>)}
       </div>
       <p className="template-rights-note">ये मौलिक टेम्पलेट बड़े हिंदी और अंग्रेज़ी अखबारों की सामान्य छपाई शैलियों से प्रेरित हैं। किसी अखबार का असली लोगो या हूबहू पेज-कॉपी इस्तेमाल नहीं किया गया है।</p>
+    </section>
+    <section className="all-pages-overview">
+      <div className="all-pages-heading">
+        <div><h3>आपके अखबार के सभी पेज</h3><p>हर पेज का छोटा नमूना यहाँ दिखेगा। जिस पेज को बदलना हो, उसकी तस्वीर पर क्लिक करें।</p></div>
+        <span>{pages.length} पेज</span>
+      </div>
+      <div className="all-pages-grid">
+        {pages.map((pg, index) => <button type="button" key={index} className={`page-overview-card ${pageIndex === index ? "active" : ""}`} onClick={() => { setPageIndex(index); setSelectedId(null); }}>
+          <span className="page-overview-label"><b>{String(index + 1).padStart(2, "0")}</b>{pg.label || "अखबार पेज"}</span>
+          <span className="page-thumb-paper" style={{ aspectRatio: `760 / ${height}` }}>
+            {pg.pdfBackground && <img className="page-thumb-background" src={pg.pdfBackground} alt="" />}
+            {pg.items.map((entry) => <span key={entry.id} className={`page-thumb-item kind-${entry.kind}`} style={{ left: entry.x / PAGE_WIDTH * 100 + "%", top: entry.y / height * 100 + "%", width: entry.w / PAGE_WIDTH * 100 + "%", height: entry.h / height * 100 + "%", background: entry.kind === "image" && entry.image ? "transparent" : entry.background, color: entry.color, fontSize: Math.max(2, Math.min(7, entry.fontSize * 0.13)) + "px", columnCount: entry.kind === "article" ? entry.columns || 1 : 1 }}>
+              {entry.kind === "image" && entry.image ? <img src={entry.image} alt="" /> : entry.text}
+            </span>)}
+          </span>
+          <span className="page-overview-footer">{pageIndex === index ? "अभी खुला है" : "इस पेज को संपादित करें"}</span>
+        </button>)}
+      </div>
     </section>
     <div className="design-workspace">
       <aside className="design-sidebar">
