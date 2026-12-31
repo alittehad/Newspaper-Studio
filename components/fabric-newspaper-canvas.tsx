@@ -90,34 +90,34 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
           const fontFamily = entry.fontFamily === "serif"
             ? '"Noto Serif Devanagari", Georgia, serif'
             : '"Noto Sans Devanagari", Arial, sans-serif';
-          // Flow words into measured lines first, then continue the story down each column.
-          // This keeps column breaks based on line length rather than equal word counts.
+          // Measure real line widths and reduce the type slightly when copy would
+          // otherwise be clipped at the bottom of the newspaper columns.
           const measureCanvas = document.createElement("canvas");
           const measureContext = measureCanvas.getContext("2d");
-          const wrappedLines: string[] = [];
-          if (measureContext) {
-            measureContext.font = entry.fontSize + "px " + fontFamily;
+          let effectiveFontSize = Math.max(8, entry.fontSize);
+          let wrappedLines: string[] = [];
+          const wrapAtSize = (fontSize: number) => {
+            const output: string[] = [];
+            if (!measureContext) return (entry.text || "").split(/\s+/);
+            measureContext.font = fontSize + "px " + fontFamily;
             for (const paragraph of (entry.text || "").split(/\n/)) {
               let line = "";
               for (const word of paragraph.split(/\s+/).filter(Boolean)) {
                 const candidate = line ? line + " " + word : word;
                 if (line && measureContext.measureText(candidate).width > columnWidth - 4) {
-                  wrappedLines.push(line);
+                  output.push(line);
                   line = word;
-                } else {
-                  line = candidate;
-                }
+                } else line = candidate;
               }
-              if (line) wrappedLines.push(line);
-              wrappedLines.push("");
+              if (line) output.push(line);
+              output.push("");
             }
-          } else {
-            wrappedLines.push(...(entry.text || "").split(/\s+/).reduce((lines: string[], word) => {
-              const last = lines.length - 1;
-              if (last < 0 || lines[last].length > Math.floor(columnWidth / Math.max(5, entry.fontSize * 0.55))) lines.push(word);
-              else lines[last] += " " + word;
-              return lines;
-            }, []));
+            return output;
+          };
+          wrappedLines = wrapAtSize(effectiveFontSize);
+          while (effectiveFontSize > 8 && Math.ceil(wrappedLines.length / count) > Math.floor(entry.h / (effectiveFontSize * 1.2))) {
+            effectiveFontSize -= 1;
+            wrappedLines = wrapAtSize(effectiveFontSize);
           }
           const linesPerColumn = Math.max(1, Math.ceil(wrappedLines.length / count));
           const result: any[] = [];
@@ -128,7 +128,7 @@ export default function FabricNewspaperCanvas({ items, height, colorMode, select
               top: entry.y,
               width: columnWidth,
               height: entry.h,
-              fontSize: entry.fontSize,
+              fontSize: effectiveFontSize,
               fill: entry.color || "#202020",
               fontFamily,
               textAlign: entry.align || "left",
