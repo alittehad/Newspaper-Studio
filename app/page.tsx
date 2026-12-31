@@ -12,19 +12,35 @@ export default function Home() {
   useEffect(()=>{drawThumbnail();},[thumbHeadline,thumbSubline]);
   function chooseVideo(file?:File){setError("");setMessage("");setProgress(0);if(!file){setVideo(null);return;}if(!file.type.startsWith("video/")){setVideo(null);if(fileRef.current)fileRef.current.value="";setError("कृपया मान्य वीडियो फाइल चुनें।");return;}setVideo(file);if(!title.trim())setTitle(file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," "));}
   function createScript(){const topic=scriptTopic.trim();if(!topic){setError("पहले वीडियो का विषय लिखें।");return;}const intro=scriptTone==="समाचार"?"नमस्कार, आप देख रहे हैं हमारा न्यूज़ अपडेट।":scriptTone==="व्याख्यात्मक"?"आइए इस विषय को आसान भाषा में समझते हैं।":"नमस्कार दोस्तों! आज हम बात करेंगे एक अहम विषय की।";const label=scriptLanguage==="Urdu"?"اردو":scriptLanguage==="English"?"English":"हिंदी";setScriptText(`भाषा: ${label}\nशैली: ${scriptTone}\n\n[ओपनिंग]\n${intro}\n\n[मुख्य खबर]\nआज की प्रमुख खबर है: ${topic}।\n\n[विवरण]\nइस विषय से जुड़ी उपलब्ध और सत्यापित जानकारी को यहाँ क्रम से बताएं। घटना का स्थान, तारीख, संबंधित पक्षों के आधिकारिक बयान और असर स्पष्ट करें। किसी अपुष्ट दावे को तथ्य की तरह न बताएं।\n\n[जनता पर असर]\nइसका आम लोगों पर क्या प्रभाव पड़ेगा और आगे किन बातों पर ध्यान देना जरूरी है, इसे सरल शब्दों में समझाएं।\n\n[समापन]\nइस खबर से जुड़ी नई और पुष्ट जानकारी मिलने पर हम आपको अपडेट करेंगे। अधिक जानकारी के लिए जुड़े रहें। धन्यवाद।\n\n[एंकर नोट]\nप्रकाशित करने से पहले नाम, तारीख, आंकड़े और सभी दावों की स्वतंत्र पुष्टि करें।`);setError("");}
+  function previewVoice(){
+    const textToSpeak=scriptText.trim();
+    if(!textToSpeak){setError("पहले स्क्रिप्ट ड्राफ्ट बनाएं या लिखें।");return;}
+    if(typeof window==="undefined"||!("speechSynthesis" in window)){setError("इस ब्राउज़र में आवाज़ पढ़ने की सुविधा उपलब्ध नहीं है।");return;}
+    window.speechSynthesis.cancel();
+    const utterance=new SpeechSynthesisUtterance(textToSpeak);
+    utterance.lang=scriptLanguage==="Urdu"?"ur-PK":scriptLanguage==="English"?"en-IN":"hi-IN";
+    utterance.rate=0.95;utterance.pitch=1;
+    utterance.onstart=()=>setMessage("ब्राउज़र में स्क्रिप्ट की आवाज़ सुनाई जा रही है।");
+    utterance.onerror=()=>setError("आवाज़ चलाने में समस्या आई।");
+    utterance.onend=()=>setMessage("आवाज़ का प्रीव्यू पूरा हुआ।");
+    window.speechSynthesis.speak(utterance);
+  }
+  function stopVoice(){if(typeof window!=="undefined"&&"speechSynthesis" in window){window.speechSynthesis.cancel();setMessage("आवाज़ रोक दी गई।");}}
   async function createAutoVideo(){
     const topic=scriptTopic.trim();
     if(!topic){setError("पहले वीडियो का विषय लिखें।");return;}
     if(typeof MediaRecorder==="undefined"){setError("इस ब्राउज़र में वीडियो रिकॉर्डिंग समर्थित नहीं है। Chrome या Edge का नया संस्करण इस्तेमाल करें।");return;}
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
     const ctx=canvas.getContext("2d");if(!ctx){setError("वीडियो कैनवास शुरू नहीं हो पाया।");return;}
-    const scenes=[
-      {heading:"आज की बड़ी खबर",body:topic},
-      {heading:"क्या हुआ?",body:topic+" से जुड़ी मुख्य जानकारी और घटनाक्रम।"},
-      {heading:"महत्वपूर्ण बातें",body:"इस विषय से जुड़े तथ्य, तारीख और संबंधित पक्षों के बयान जाँचकर शामिल करें।"},
-      {heading:"जनता पर असर",body:"इसका आम लोगों और स्थानीय क्षेत्र पर क्या प्रभाव पड़ सकता है?"},
-      {heading:"ZARA NEWS UPDATE",body:"अधिक जानकारी और पुष्टि के लिए जुड़े रहें।"}
+    const scriptParts=scriptText.split(/\\n+/).map(part=>part.replace(/^\\[[^\\]]+\\]$/,"").trim()).filter(part=>part.length>25);
+    const sceneBodies=scriptParts.length?scriptParts.slice(0,5):[
+      topic,topic+" से जुड़ी मुख्य जानकारी और घटनाक्रम।",
+      "इस विषय से जुड़े तथ्य, तारीख और संबंधित पक्षों के बयान।",
+      "इसका आम लोगों और स्थानीय क्षेत्र पर क्या प्रभाव पड़ सकता है?",
+      "अधिक जानकारी और पुष्टि के लिए जुड़े रहें।"
     ];
+    const headings=["आज की बड़ी खबर","मुख्य जानकारी","जरूरी तथ्य","जनता पर असर","ZARA NEWS UPDATE"];
+    const scenes=sceneBodies.map((body,index)=>({heading:headings[index]||"ZARA NEWS UPDATE",body}));
     const stream=canvas.captureStream(24);
     const mimeType=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
     if(!mimeType){stream.getTracks().forEach(t=>t.stop());setError("इस ब्राउज़र में WebM रिकॉर्डिंग समर्थित नहीं है।");return;}
@@ -33,7 +49,7 @@ export default function Home() {
     recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
     setGeneratingVideo(true);setError("");setMessage("वीडियो तैयार हो रहा है। कृपया इस टैब को खुला रखें…");
     try{
-      const started=Date.now();const sceneDuration=3600;const total=sceneDuration*scenes.length;
+      const started=Date.now();const sceneDuration=5000;const total=sceneDuration*scenes.length;
       const draw=()=>{
         const elapsed=Date.now()-started;const index=Math.min(scenes.length-1,Math.floor(elapsed/sceneDuration));const scene=scenes[index];
         const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#101827");g.addColorStop(1,"#7f1d2d");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);
@@ -89,11 +105,11 @@ export default function Home() {
             <div className="yt-form-footer"><small>अपलोड शुरू करने से पहले शीर्षक और Visibility जाँच लें। YouTube API quotas लागू होंगी।</small><button className="yt-primary-button" type="submit" disabled={uploading||!channel.connected}>{uploading?"अपलोड हो रहा है...":scheduleAt?"वीडियो शेड्यूल करें":"YouTube पर प्रकाशित करें"} <span>→</span></button></div>
           </form>
         </section>
-        <section className="yt-panel" id="workflow"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✦</span><div><h3>वीडियो स्क्रिप्ट ड्राफ्ट</h3><p>बिना API key के विषय से शुरुआती स्क्रिप्ट तैयार करें। यह टेम्पलेट-आधारित ड्राफ्ट है, AI जनरेशन नहीं।</p></div></div><span className="yt-chip connected">AVAILABLE</span></div><div className="yt-form-grid"><label className="yt-full-field">वीडियो का विषय<input value={scriptTopic} onChange={e=>setScriptTopic(e.target.value)} placeholder="जैसे: शहर में नई सड़क परियोजना"/></label><label>भाषा<select value={scriptLanguage} onChange={e=>setScriptLanguage(e.target.value)}><option>Hindi</option><option>Urdu</option><option>English</option></select></label><label>प्रस्तुति शैली<select value={scriptTone} onChange={e=>setScriptTone(e.target.value)}><option>समाचार</option><option>व्याख्यात्मक</option><option>दोस्ताना</option></select></label></div><button type="button" className="yt-primary-button" onClick={createScript}>स्क्रिप्ट ड्राफ्ट बनाएं →</button>{scriptText&&<div className="yt-script-result"><textarea rows={13} value={scriptText} onChange={e=>setScriptText(e.target.value)}/><button type="button" className="yt-outline-button" onClick={()=>navigator.clipboard?.writeText(scriptText)}>स्क्रिप्ट कॉपी करें</button></div>}</section>
-        <section className="yt-panel" id="auto-video"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✦</span><div><h3>ऑटो वीडियो मेकर — मुफ्त</h3><p>विषय से 5 सीन का वीडियो अपने ब्राउज़र में बनाएँ और सीधे अपलोड सेक्शन में भेजें।</p></div></div><span className="yt-chip connected">BROWSER-BASED</span></div><p className="yt-auto-note">यह शुरुआती टेम्पलेट-आधारित वीडियो है: इसमें स्लाइड और टेक्स्ट होंगे, AI आवाज़/AI तस्वीरें नहीं। वीडियो WebM फॉर्मेट में बनेगा। रिकॉर्डिंग के दौरान यह टैब खुला रखें।</p><button type="button" className="yt-primary-button" onClick={createAutoVideo} disabled={generatingVideo}>{generatingVideo?"वीडियो बनाया जा रहा है…":"✦ विषय से वीडियो बनाएं"}</button></section>
+        <section className="yt-panel" id="workflow"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✦</span><div><h3>वीडियो स्क्रिप्ट ड्राफ्ट</h3><p>बिना API key के विषय से शुरुआती स्क्रिप्ट तैयार करें। यह टेम्पलेट-आधारित ड्राफ्ट है, AI जनरेशन नहीं।</p></div></div><span className="yt-chip connected">AVAILABLE</span></div><div className="yt-form-grid"><label className="yt-full-field">वीडियो का विषय<input value={scriptTopic} onChange={e=>setScriptTopic(e.target.value)} placeholder="जैसे: शहर में नई सड़क परियोजना"/></label><label>भाषा<select value={scriptLanguage} onChange={e=>setScriptLanguage(e.target.value)}><option>Hindi</option><option>Urdu</option><option>English</option></select></label><label>प्रस्तुति शैली<select value={scriptTone} onChange={e=>setScriptTone(e.target.value)}><option>समाचार</option><option>व्याख्यात्मक</option><option>दोस्ताना</option></select></label></div><button type="button" className="yt-primary-button" onClick={createScript}>स्क्रिप्ट ड्राफ्ट बनाएं →</button>{scriptText&&<div className="yt-script-result"><textarea rows={13} value={scriptText} onChange={e=>setScriptText(e.target.value)}/><div className="yt-script-actions"><button type="button" className="yt-outline-button" onClick={()=>navigator.clipboard?.writeText(scriptText)}>स्क्रिप्ट कॉपी करें</button><button type="button" className="yt-outline-button" onClick={previewVoice}>आवाज़ सुनें</button><button type="button" className="yt-outline-button" onClick={stopVoice}>आवाज़ रोकें</button></div></div>}</section>
+        <section className="yt-panel" id="auto-video"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✦</span><div><h3>ऑटो वीडियो मेकर — मुफ्त</h3><p>विषय से 5 सीन का वीडियो अपने ब्राउज़र में बनाएँ और सीधे अपलोड सेक्शन में भेजें।</p></div></div><span className="yt-chip connected">BROWSER-BASED</span></div><p className="yt-auto-note">यह शुरुआती टेम्पलेट-आधारित वीडियो है: यह आपकी लिखी/तैयार स्क्रिप्ट से स्लाइड और टेक्स्ट वाला WebM वीडियो बनाएगा। आवाज़ का प्रीव्यू ब्राउज़र में अलग से सुन सकते हैं; वह वीडियो में रिकॉर्ड नहीं होती। AI तस्वीरें और AI आवाज़ अभी शामिल नहीं हैं।</p><button type="button" className="yt-primary-button" onClick={createAutoVideo} disabled={generatingVideo}>{generatingVideo?"वीडियो बनाया जा रहा है…":"✦ विषय से वीडियो बनाएं"}</button></section>
         <section className="yt-panel"><div className="yt-panel-heading"><div><span className="yt-panel-icon">▣</span><div><h3>YouTube थंबनेल मेकर</h3><p>1280 × 720 PNG थंबनेल बनाएँ — बिना किसी paid API के।</p></div></div><span className="yt-chip connected">AVAILABLE</span></div><div className="yt-form-grid"><label className="yt-full-field">मुख्य हेडलाइन<input value={thumbHeadline} onChange={e=>setThumbHeadline(e.target.value)} maxLength={100} placeholder="आज की बड़ी खबर"/></label><label className="yt-full-field">छोटी लाइन<input value={thumbSubline} onChange={e=>setThumbSubline(e.target.value)} maxLength={55}/></label></div><canvas ref={canvasRef} width={1280} height={720} className="yt-thumb-canvas"/><button type="button" className="yt-primary-button" onClick={downloadThumbnail}>PNG थंबनेल डाउनलोड करें ↓</button></section>
         <section className="yt-panel"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✂</span><div><h3>वीडियो ट्रिमर</h3><p>वीडियो का शुरुआती और अंतिम हिस्सा चुनकर नया क्लिप तैयार करें।</p></div></div><span className="yt-chip connected">BROWSER TOOL</span></div><VideoTrimmer onExport={(file)=>chooseVideo(file)} /></section>
-        <div className="yt-footnote">अभी: YouTube कनेक्शन, अपलोड/शेड्यूलिंग, टेम्पलेट स्क्रिप्ट ड्राफ्ट और PNG थंबनेल। वास्तविक AI जनरेशन, वीडियो रेंडरिंग और बैकग्राउंड ऑटोमेशन शामिल नहीं हैं।</div>
+        <div className="yt-footnote">अभी: YouTube कनेक्शन, अपलोड/शेड्यूलिंग, टेम्पलेट स्क्रिप्ट ड्राफ्ट और PNG थंबनेल। वास्तविक AI जनरेशन, वीडियो में आवाज़ मिलाना, AI तस्वीरें और बैकग्राउंड ऑटोमेशन शामिल नहीं हैं।</div>
       </div>
     </section><footer className="yt-footer">YouTube AI Studio <span>•</span> बाद में इसी सिस्टम में Facebook और Instagram जोड़े जा सकेंगे।</footer>
   </main>;
