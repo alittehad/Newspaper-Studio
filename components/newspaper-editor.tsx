@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PDFDocument } from "pdf-lib";
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { addDoc, collection, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where } from "firebase/firestore";
+import { firebaseAuth } from "@/utils/firebase/client";
 import { firestoreDb } from "@/utils/firebase/client";
 import FabricNewspaperCanvas from "@/components/fabric-newspaper-canvas";
 import RichStoryEditor from "@/components/rich-story-editor";
@@ -660,6 +661,11 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [status, setStatus] = useState("डिजाइन शुरू करें");
   const [busy, setBusy] = useState(false);
+  const [ocrBusy, setOcrBusy] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [savedTemplates, setSavedTemplates] = useState<Array<{ id: string; title: string; category: string; size: string; design: string }>>([]);
+  const [templateTitle, setTemplateTitle] = useState("");
+  const [templateCategory, setTemplateCategory] = useState("हिंदी अखबार");
   const [columns, setColumns] = useState(3);
   const [template, setTemplate] = useState("classic");
   const [colorMode, setColorMode] = useState<"color" | "mono">("color");
@@ -693,6 +699,30 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   }, [userId, projectId, newspaperName, pageSize, file]);
 
   useEffect(() => { setImportedFile(file || null); }, [file]);
+
+  useEffect(() => {
+    let live = true;
+    async function loadTemplateLibrary() {
+      try {
+        const token = await firebaseAuth.currentUser?.getIdTokenResult();
+        const admin = token?.claims?.admin === true;
+        if (!live) return;
+        setIsAdmin(admin);
+        const source = collection(firestoreDb, "newspaperTemplates");
+        const snapshot = await getDocs(admin ? source : query(source, where("published", "==", true)));
+        if (!live) return;
+        setSavedTemplates(snapshot.docs.map((entry) => {
+          const data = entry.data();
+          return { id: entry.id, title: String(data.title || "बिना नाम का टेम्पलेट"), category: String(data.category || "अन्य"), size: String(data.size || "Broadsheet"), design: String(data.design || "") };
+        }));
+      } catch {
+        if (live) setStatus("टेम्पलेट लाइब्रेरी अभी लोड नहीं हो पाई।");
+      }
+    }
+    void loadTemplateLibrary();
+    return () => { live = false; };
+  }, [userId]);
+
 
   useEffect(() => {
     if (!importedFile) return;
@@ -750,6 +780,95 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     } finally {
       setBusy(false);
     }
+  }
+
+  async function runReferenceOcr() {
+    const reference = pages[pageIndex]?.pdfBackground;
+    if (!reference) return;
+    setOcrBusy(true);
+    setStatus("OCR चल रहा है: हिंदी और अंग्रेज़ी टेक्स्ट पहचाना जा रहा है...");
+    let worker: { recognize: (source: string) => Promise<{ data: { lines?: Array<{ text?: string; bbox?: { x0: number; y0: number; x1: number; y1: number } }> } }>; terminate: () => Promise<unknown> } | null = null;
+    try {
+      const { createWorker } = await import("tesseract.js");
+      worker = await createWorker("eng+hin");
+      const result = await worker.recognize(reference);
+      const image = await imageFromSource(reference);
+      const scale = Math.min(PAGE_WIDTH / image.width, height / image.height);
+      const offsetX = (PAGE_WIDTH - image.width * scale) / 2;
+      const offsetY = (height - image.height * scale) / 2;
+      const lines = (result.data.lines || [])
+        .filter((line) => (line.text || "").trim() && line.bbox)
+        .map((line) => ({ text: (line.text || "").trim(), x: line.bbox!.x0 * scale + offsetX, y: line.bbox!.y0 * scale + offsetY, right: line.bbox!.x1 * scale + offsetX, bottom: line.bbox!.y1 * scale + offsetY }))
+        .sort((a, b) => a.y - b.y || a.x - b.x);
+      const blocks: Array<{ lines: typeof lines; x: number; y: number; right: number; bottom: number }> = [];
+      for (const line of lines) {
+        const lineHeight = Math.max(8, line.bottom - line.y);
+        const candidate = blocks.find((block) => {
+          const verticalGap = line.y - block.bottom;
+          const overlap = Math.max(0, Math.min(block.right, line.right) - Math.max(block.x, line.x));
+          const narrowWidth = Math.max(1, Math.min(block.right - block.x, line.right - line.x));
+          return verticalGap >= -lineHeight * 0.5 && verticalGap <= lineHeight * 1.8 && (overlap / narrowWidth > 0.18 || Math.abs(block.x - line.x) < 28);
+        });
+        if (candidate) {
+          candidate.lines.push(line);
+          candidate.x = Math.min(candidate.x, line.x); candidate.y = Math.min(candidate.y, line.y);
+          candidate.right = Math.max(candidate.right, line.right); candidate.bottom = Math.max(candidate.bottom, line.bottom);
+        } else blocks.push({ lines: [line], x: line.x, y: line.y, right: line.right, bottom: line.bottom });
+      }
+      const detected: DesignItem[] = blocks.map((block) => {
+        const text = block.lines.sort((a, b) => a.y - b.y).map((line) => line.text).join("\\n");
+        const w = Math.max(55, Math.min(PAGE_WIDTH - 8, block.right - block.x));
+        const h = Math.max(24, block.bottom - block.y + 8);
+        const headline = h / Math.max(1, block.lines.length) >= 18 || (block.lines.length <= 2 && w >= 260);
+        return item(headline ? "headline" : "article", text, Math.max(0, Math.min(PAGE_WIDTH - w, block.x)), Math.max(0, Math.min(height - Math.min(height, h), block.y)), w, Math.min(height, h + (headline ? 10 : 18)), {
+          fontSize: Math.max(8, Math.min(34, Math.round(h / Math.max(1, block.lines.length) * 0.82))),
+          columns: 1,
+          fontFamily: headline ? "serif" : "sans",
+          background: "transparent",
+        });
+      });
+      if (!detected.length) throw new Error("इस पेज पर पढ़ने योग्य टेक्स्ट नहीं मिला। साफ और सीधी फोटो अपलोड करें।");
+      setPages((old) => old.map((pg, index) => index === pageIndex ? { ...pg, items: [...pg.items, ...detected] } : pg));
+      setStatus(detected.length + " editable टेक्स्ट बॉक्स पहचाने गए। OCR में गलतियाँ हो सकती हैं—हर बॉक्स जाँचकर सुधारें।");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "OCR पूरा नहीं हो पाया।");
+    } finally {
+      if (worker) await worker.terminate().catch(() => undefined);
+      setOcrBusy(false);
+    }
+  }
+
+  async function saveTemplateToLibrary() {
+    if (!isAdmin) { setStatus("टेम्पलेट प्रकाशित करने के लिए Admin अनुमति जरूरी है।"); return; }
+    const title = templateTitle.trim();
+    if (!title) { setStatus("पहले टेम्पलेट का नाम लिखें।"); return; }
+    setBusy(true);
+    try {
+      const design = JSON.stringify({ version: 1, name, size, colorMode, pages });
+      if (new TextEncoder().encode(design).length > 850000) throw new Error("टेम्पलेट बहुत बड़ा है। फोटो का आकार कम करें या कुछ फोटो हटाएँ।");
+      const created = await addDoc(collection(firestoreDb, "newspaperTemplates"), {
+        title, category: templateCategory, size, design, published: true,
+        createdBy: userId, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+      });
+      setSavedTemplates((old) => [...old, { id: created.id, title, category: templateCategory, size, design }]);
+      setTemplateTitle("");
+      setStatus("टेम्पलेट लाइब्रेरी में प्रकाशित हो गया।");
+    } catch (error) {
+      setStatus(error instanceof Error ? error.message : "टेम्पलेट प्रकाशित नहीं हो पाया। Firebase में Admin custom claim और नियम जाँचें।");
+    } finally { setBusy(false); }
+  }
+
+  function openLibraryTemplate(entry: { title: string; design: string }) {
+    try {
+      const saved = JSON.parse(entry.design) as { name?: string; size?: string; colorMode?: "color" | "mono"; pages?: DesignPage[] };
+      if (!saved.pages?.length) throw new Error("इस टेम्पलेट में पेज नहीं हैं।");
+      userChangedDesign.current = true;
+      setPages(saved.pages); setPageIndex(0); setSelectedId(null);
+      if (saved.size && SIZE_MM[saved.size]) setSize(saved.size);
+      setColorMode(saved.colorMode || "color");
+      setTemplate("library:" + entry.title);
+      setStatus("लाइब्रेरी का टेम्पलेट खुल गया। अब इसे अपने अखबार के लिए संपादित करें।");
+    } catch (error) { setStatus(error instanceof Error ? error.message : "टेम्पलेट नहीं खुला।"); }
   }
 
   function removeReferenceBackground() {
@@ -1065,6 +1184,21 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       </div>
       <p className="template-rights-note">ये मौलिक टेम्पलेट बड़े हिंदी और अंग्रेज़ी अखबारों की सामान्य छपाई शैलियों से प्रेरित हैं। किसी अखबार का असली लोगो या हूबहू पेज-कॉपी इस्तेमाल नहीं किया गया है।</p>
     </section>
+    <section className="template-gallery" style={{ marginTop: 20 }}>
+      <div className="template-gallery-heading"><div><h3>Template Library</h3><p>Admin द्वारा प्रकाशित डिज़ाइन चुनें। वही पेज एडिटर में खुलेगा।</p></div><span>{savedTemplates.length} सेव टेम्पलेट</span></div>
+      {savedTemplates.length > 0 ? <div className="template-gallery-grid">
+        {savedTemplates.map((entry) => <button type="button" className="template-choice" key={entry.id} onClick={() => openLibraryTemplate(entry)}>
+          <strong>{entry.title}</strong><small>{entry.category} · {entry.size}</small><em>टेम्पलेट खोलें</em>
+        </button>)}
+      </div> : <p>अभी कोई प्रकाशित कस्टम टेम्पलेट नहीं है।</p>}
+      {isAdmin && <div style={{ border: "1px solid #c8d0ca", borderRadius: 10, padding: 14, marginTop: 14, display: "grid", gap: 10 }}>
+        <h3 style={{ margin: 0 }}>Admin: इस डिजाइन को लाइब्रेरी में प्रकाशित करें</h3>
+        <label>टेम्पलेट का नाम<input value={templateTitle} onChange={(event) => setTemplateTitle(event.target.value)} placeholder="जैसे: मेरा हिंदी फ्रंट पेज" /></label>
+        <label>श्रेणी<select value={templateCategory} onChange={(event) => setTemplateCategory(event.target.value)}><option>हिंदी अखबार</option><option>अंग्रेज़ी अखबार</option><option>लोकल न्यूज़</option><option>बिज़नेस</option><option>खेल</option><option>रविवार विशेष</option><option>अन्य</option></select></label>
+        <button type="button" disabled={busy} onClick={() => void saveTemplateToLibrary()}>लाइब्रेरी में प्रकाशित करें</button>
+        <small>यह सुविधा केवल Firebase Admin custom claim वाले खाते को दिखेगी।</small>
+      </div>}
+    </section>
     <section className="all-pages-overview">
       <div className="all-pages-heading">
         <div><h3>आपके अखबार के सभी पेज</h3><p>हर पेज का छोटा नमूना यहाँ दिखेगा। जिस पेज को बदलना हो, उसकी तस्वीर पर क्लिक करें।</p></div>
@@ -1087,8 +1221,9 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       <aside className="design-sidebar">
         <h3>अखबार में जोड़ें</h3>
         {current.pdfBackground && <div className="reference-template-tools">
-          <strong>रेफरेंस पेज</strong>
-          <p>यह मूल पेज सिर्फ संदर्भ के लिए है। इसके ऊपर अपने editable टेक्स्ट, फोटो और कॉलम रखें।</p>
+          <strong>रेफरेंस पेज और OCR</strong>
+          <p>हिंदी/अंग्रेज़ी टेक्स्ट पहचानकर editable बॉक्स बनाने की कोशिश करें। नतीजे जाँचकर सुधारें।</p>
+          <button type="button" disabled={ocrBusy} onClick={() => void runReferenceOcr()}>{ocrBusy ? "OCR चल रहा है..." : "OCR से editable टेक्स्ट बनाएँ"}</button>
           <button type="button" onClick={removeReferenceBackground}>रेफरेंस हटाएँ, अपना डिजाइन रखें</button>
         </div>}
         <button onClick={() => add("masthead")}>अखबार का नाम</button>
