@@ -7,9 +7,14 @@ A multilingual newspaper layout and publishing workspace built with Next.js, Fab
 - Hindi, English, Marathi and Gujarati newspaper layouts
 - Broadsheet, Berliner, Tabloid and A4 page sizes
 - Multi-page editable newspaper layouts, reusable templates and PDF export
+- Local story-to-newspaper-page builder with seven visual styles; it lays out only the text supplied by the user and does not invent facts or quotes
 - PDF reference import, editable text extraction and OCR-assisted text recognition
 - Google sign-in, private per-user projects and Firestore draft saving
 - Firebase Storage uploads for newspaper photos and rasterized PDF page backgrounds
+
+## Admin template library
+
+See [ADMIN_SETUP.md](ADMIN_SETUP.md) for the one-time Firebase Admin custom-claim setup and template publishing steps.
 
 ## Firebase setup
 
