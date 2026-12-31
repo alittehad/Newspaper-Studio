@@ -42,6 +42,36 @@ service cloud.firestore {
       }
     }
 
+    // Public users can read published templates; only Firebase Admin custom-claim
+    // accounts can create, update, publish, or delete shared templates.
+    match /newspaperTemplates/{templateId} {
+      allow read: if (request.auth != null && request.auth.token.admin == true)
+        || resource.data.published == true;
+      allow create: if request.auth != null
+        && request.auth.token.admin == true
+        && request.resource.data.keys().hasOnly([
+          'title', 'category', 'size', 'design', 'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.category is string
+        && request.resource.data.category.size() <= 40
+        && request.resource.data.size in ['Broadsheet', 'Berliner', 'Tabloid', 'A4']
+        && request.resource.data.design is string
+        && request.resource.data.design.size() <= 850000
+        && request.resource.data.published is bool
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if request.auth != null
+        && request.auth.token.admin == true
+        && request.resource.data.keys().hasOnly([
+          'title', 'category', 'size', 'design', 'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.design is string
+        && request.resource.data.design.size() <= 850000;
+      allow delete: if request.auth != null && request.auth.token.admin == true;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }
