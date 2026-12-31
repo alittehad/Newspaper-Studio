@@ -4,6 +4,12 @@ import { useEffect, useRef } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 
+function asHtml(value: string) {
+  if (/^\\s*<(p|h[1-6]|ul|ol|blockquote|div)\\b/i.test(value)) return value;
+  const escaped = value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return "<p>" + escaped.replace(/\\n/g, "<br>") + "</p>";
+}
+
 type Props = {
   value: string;
   onChange: (html: string, text: string) => void;
@@ -15,7 +21,7 @@ export default function RichStoryEditor({ value, onChange }: Props) {
 
   const editor = useEditor({
     extensions: [StarterKit],
-    content: value || "<p>यहाँ अपनी खबर लिखें...</p>",
+    content: asHtml(value || "यहाँ अपनी खबर लिखें..."),
     immediatelyRender: false,
     editorProps: {
       attributes: {
@@ -28,8 +34,8 @@ export default function RichStoryEditor({ value, onChange }: Props) {
   });
 
   useEffect(() => {
-    if (editor && value && editor.getHTML() !== value) {
-      editor.commands.setContent(value, false);
+    if (editor && value && editor.getHTML() !== asHtml(value)) {
+      editor.commands.setContent(asHtml(value), false);
     }
   }, [editor, value]);
 
