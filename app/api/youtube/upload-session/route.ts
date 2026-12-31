@@ -1,0 +1,55 @@
+import { NextRequest, NextResponse } from "next/server";
+import { freshAccessToken, openTokens, setTokenCookie } from "@/utils/youtube/token";
+
+export const runtime = "nodejs";
+
+export async function POST(request: NextRequest) {
+  const value = request.cookies.get("youtube_session")?.value;
+  if (!value) return NextResponse.json({ error: "पहले YouTube चैनल कनेक्ट करें।" }, { status: 401 });
+  try {
+    const body = await request.json() as {
+      title?: string; description?: string; tags?: string[]; privacyStatus?: "public" | "private" | "unlisted";
+      publishAt?: string; mimeType?: string; fileSize?: number;
+    };
+    const title = body.title?.trim();
+    if (!title || title.length > 100) return NextResponse.json({ error: "वीडियो का शीर्षक 1 से 100 अक्षरों का होना चाहिए।" }, { status: 400 });
+    if (!body.mimeType?.startsWith("video/") || !body.fileSize || body.fileSize <= 0) return NextResponse.json({ error: "मान्य वीडियो फाइल चुनें।" }, { status: 400 });
+    if (body.fileSize > 256 * 1024 * 1024 * 1024) return NextResponse.json({ error: "वीडियो YouTube की अधिकतम 256 GB सीमा से बड़ा है।" }, { status: 400 });
+    const privacyStatus = body.publishAt ? "private" : (body.privacyStatus || "public");
+    const status: Record<string, unknown> = { privacyStatus, selfDeclaredMadeForKids: false };
+    if (body.publishAt) {
+      const publishDate = new Date(body.publishAt);
+      if (!Number.isFinite(publishDate.getTime()) || publishDate.getTime() < Date.now() + 2 * 60_000) {
+        return NextResponse.json({ error: "शेड्यूल समय भविष्य का होना चाहिए (कम-से-कम 2 मिनट बाद)।" }, { status: 400 });
+      }
+      status.publishAt = publishDate.toISOString();
+    }
+    const tokens = await freshAccessToken(openTokens(value));
+    const metadata = {
+      snippet: { title, description: (body.description || "").slice(0, 5000), tags: (body.tags || []).slice(0, 500), categoryId: "25" },
+      status,
+    };
+    const uploadResponse = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${tokens.access_token}`,
+        "Content-Type": "application/json; charset=UTF-8",
+        "X-Upload-Content-Type": body.mimeType,
+        "X-Upload-Content-Length": String(body.fileSize),
+      },
+      body: JSON.stringify(metadata),
+      cache: "no-store",
+    });
+    if (!uploadResponse.ok) {
+      const error = await uploadResponse.json().catch(() => ({}));
+      return NextResponse.json({ error: error.error?.message || "YouTube upload session could not be created." }, { status: uploadResponse.status });
+    }
+    const uploadUrl = uploadResponse.headers.get("location");
+    if (!uploadUrl) return NextResponse.json({ error: "YouTube ने upload URL नहीं दिया।" }, { status: 502 });
+    const response = NextResponse.json({ uploadUrl });
+    setTokenCookie(response, tokens);
+    return response;
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "अपलोड शुरू नहीं हो पाया।" }, { status: 500 });
+  }
+}
