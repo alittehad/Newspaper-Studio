@@ -10,7 +10,6 @@ A multilingual newspaper layout and publishing workspace built with Next.js, Fab
 - Local story-to-newspaper-page builder with seven visual styles; it lays out only the text supplied by the user and does not invent facts or quotes
 - PDF reference import, editable text extraction and OCR-assisted text recognition
 - Google sign-in, private per-user projects and Firestore draft saving
-- Firebase Storage uploads for newspaper photos and rasterized PDF page backgrounds
 
 ## Admin template library
 
@@ -29,10 +28,12 @@ In Firebase Console for the `newspaper-studio` project:
 5. Deploy the included rules from the repository root:
 
 ```bash
-firebase deploy --only firestore:rules,storage
+firebase deploy --only firestore:rules
 ```
 
 Use the Firebase CLI while signed in to the same project owner account. Do not switch the app to a different Firebase project unless its web-app config, Firestore rules and Storage bucket are also configured.
+
+Photos and PDF page images are stored inside the saved Firestore design document as compressed data. Firestore documents are limited to 1 MiB; the editor enforces an 850 KB design limit. Keep images small and use fewer photos per page. This avoids enabling Cloud Storage or switching to a paid billing plan.
 
 ## Free-tier note
 
