@@ -363,15 +363,38 @@ function makeTemplate(template: string, name: string): DesignPage {
     item("article", "Write another news report here.", 24, 540, 330, 220, { columns: 2 }),
   ]);
 
-  // Classic newspaper layout
+  // Classic press-style front page: original identity, traditional grid and clear editorial hierarchy.
   return paper([
-    title, line, strip("राष्ट्रीय  |  स्थानीय  |  खेल  |  व्यापार"),
-    item("headline", "नगर में नागरिक सुविधाओं को बेहतर बनाने की नई पहल", 24, 151, 712, 82, { fontSize: 33 }),
-    item("article", "खबर की शुरुआत यहाँ लिखें। महत्वपूर्ण जानकारी, बयान और रिपोर्ट का पूरा विवरण यहाँ लिखें।", 24, 247, 440, 430, { columns: 3 }),
-    item("ad", "विज्ञापन\nअपना विज्ञापन यहाँ लगाएँ", 485, 247, 250, 155),
-    item("headline", "वार्ड स्तर पर शिकायत सुनवाई की व्यवस्था पर जोर", 485, 426, 250, 58, { fontSize: 21 }),
-    item("article", "दूसरी खबर का विवरण यहाँ लिखें।", 485, 495, 250, 180, { columns: 2, fontSize: 12 }),
+    item("ad", "आज का मौसम  •  शहर संस्करण", 24, 10, 132, 34, { fontSize: 8, background: "#f5f5f2", color: "#333333" }),
+    item("masthead", name, 170, 8, 420, 66, { fontSize: 48, align: "center", fontFamily: "serif" }),
+    item("ad", "मूल्य ₹5  •  ई-पेपर", 604, 10, 132, 34, { fontSize: 8, background: "#f5f5f2", color: "#333333" }),
+    item("rule", "", 24, 80, 712, 3),
+    item("article", "वर्ष 01  •  अंक 001  •  दिनांक: 31 दिसंबर 2026  •  मुंबई / महाराष्ट्र संस्करण", 24, 88, 712, 20, { fontSize: 8, columns: 1, color: "#444444" }),
+    item("rule", "", 24, 112, 712, 1),
+    strip("राष्ट्रीय  |  महाराष्ट्र  |  मुंबई  |  कारोबार  |  खेल  |  विचार", "#242b2b"),
+    item("headline", "आज की सबसे बड़ी खबर यहाँ लिखें — मुख्य सुर्खी को स्पष्ट और प्रभावशाली रखें", 24, 151, 712, 94, { fontSize: 35, fontFamily: "serif" }),
+    item("article", "एक या दो पंक्तियों में मुख्य खबर का सार लिखें। पाठक को खबर का महत्व और उसका असर तुरंत समझ आना चाहिए।", 24, 251, 712, 38, { fontSize: 14, columns: 1, color: "#3e4540" }),
+    item("article", "रिपोर्टर: संवाददाता का नाम  •  स्थान: शहर  •  फोटो: फोटो पत्रकार", 24, 293, 712, 18, { fontSize: 8, columns: 1, color: "#5b625d" }),
+    item("image", "मुख्य समाचार की बड़ी तस्वीर यहाँ लगाएँ", 24, 320, 420, 240),
+    item("article", "मुख्य तस्वीर का कैप्शन यहाँ लिखें। फोटो में कौन, कहाँ और क्या दिख रहा है, स्पष्ट करें।", 24, 563, 420, 22, { fontSize: 8, columns: 1, color: "#555555" }),
+    item("article", story, 24, 592, 420, 330, { columns: 3, fontSize: 8, fontFamily: "serif" }),
+    item("rule", "", 455, 320, 1, 602, { background: "#b8bdb9" }),
+    item("section", "आज की दूसरी बड़ी खबर", 468, 320, 268, 26, { fontSize: 12, background: "#e8ece8", color: "#222222" }),
+    item("headline", "दूसरी प्रमुख खबर की हेडलाइन", 468, 355, 268, 58, { fontSize: 20, fontFamily: "serif" }),
+    item("article", "रिपोर्टर: स्टाफ रिपोर्टर  •  स्थान: जिला मुख्यालय", 468, 416, 268, 16, { fontSize: 8, columns: 1, color: "#666666" }),
+    item("article", smallStory, 468, 438, 268, 145, { columns: 2, fontSize: 8, fontFamily: "serif" }),
+    item("rule", "", 468, 594, 268, 1),
+    item("section", "संक्षिप्त खबरें", 468, 604, 268, 24, { fontSize: 11, background: "#f0f1ee", color: "#222222" }),
+    item("headline", "शहर से तीन जरूरी अपडेट", 468, 636, 268, 42, { fontSize: 16 }),
+    item("article", "• नागरिक सुविधाओं पर बैठक\n• स्कूलों में नया कार्यक्रम\n• यातायात व्यवस्था पर समीक्षा", 468, 682, 268, 88, { fontSize: 9, columns: 1 }),
+    item("ad", "विज्ञापन स्थान  •  स्थानीय व्यापार / सेवा", 468, 782, 268, 108, { fontSize: 14, background: "#f3f1e9" }),
+    item("rule", "", 24, 945, 712, 2),
+    item("headline", "प्रदेश और देश की अन्य प्रमुख खबरें", 24, 958, 712, 40, { fontSize: 20 }),
+    item("article", "यहाँ दूसरी और तीसरी खबर का संक्षिप्त विवरण लिखें। जरूरत के अनुसार खबरों को अलग कॉलम में रखें और हर खबर के साथ स्पष्ट शीर्षक दें।", 24, 1003, 712, 150, { columns: 4, fontSize: 8, fontFamily: "serif" }),
+    item("rule", "", 24, 1165, 712, 1),
+    item("article", name + "  •  आपका अखबार, आपकी आवाज़  •  पृष्ठ 1", 24, 1173, 712, 18, { fontSize: 8, columns: 1, align: "center", color: "#666666" }),
   ]);
+
 }
 
 
