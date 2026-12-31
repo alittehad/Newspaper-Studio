@@ -801,7 +801,13 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       const scale = Math.min(PAGE_WIDTH / image.width, height / image.height);
       const offsetX = (PAGE_WIDTH - image.width * scale) / 2;
       const offsetY = (height - image.height * scale) / 2;
-      const lines = (result.data.lines || [])
+      const ocrData = result.data as unknown as {
+        blocks?: Array<{ paragraphs?: Array<{ lines?: Array<{ text?: string; bbox?: { x0: number; y0: number; x1: number; y1: number } }> }> }>;
+      };
+      const ocrLines = (ocrData.blocks || []).flatMap((block) =>
+        (block.paragraphs || []).flatMap((paragraph) => paragraph.lines || [])
+      );
+      const lines = ocrLines
         .filter((line) => (line.text || "").trim() && line.bbox)
         .map((line) => ({ text: (line.text || "").trim(), x: line.bbox!.x0 * scale + offsetX, y: line.bbox!.y0 * scale + offsetY, right: line.bbox!.x1 * scale + offsetX, bottom: line.bbox!.y1 * scale + offsetY }))
         .sort((a, b) => a.y - b.y || a.x - b.x);
