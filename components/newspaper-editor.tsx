@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from "react";
 import { PDFDocument } from "pdf-lib";
 import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
 import { firestoreDb } from "@/utils/firebase/client";
+import FabricNewspaperCanvas from "@/components/fabric-newspaper-canvas";
+import RichStoryEditor from "@/components/rich-story-editor";
+import PhotoCropDialog from "@/components/photo-crop-dialog";
+import PagedPrintPreview from "@/components/paged-print-preview";
 
 type Kind = "masthead" | "headline" | "article" | "image" | "ad" | "section" | "rule";
 type DesignItem = {
@@ -21,6 +25,7 @@ type DesignItem = {
   columns?: number;
   align?: "left" | "center" | "right";
   fontFamily?: "serif" | "sans";
+  richHtml?: string;
 };
 type DesignPage = { items: DesignItem[]; pdfBackground?: string; label?: string };
 type Props = {
@@ -637,6 +642,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   const [colorMode, setColorMode] = useState<"color" | "mono">("color");
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [importedFile, setImportedFile] = useState<File | null>(file || null);
+  const [cropRequest, setCropRequest] = useState<{ src: string; fileName: string; targetId: string | null } | null>(null);
   const current = pages[pageIndex] || { items: [] };
   const selected = current.items.find((entry) => entry.id === selectedId) || null;
   const height = useMemo(() => pageHeight(size), [size]);
@@ -750,24 +756,35 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp, { once: true });
   }
-  async function addPhoto(photo?: File) {
+  function addPhoto(photo?: File) {
     if (!photo) return;
-    try {
-      setStatus("फोटो तैयार हो रही है...");
-      const data = await compressImage(photo);
-      const created = item("image", photo.name, 24, 250, 330, 210, { image: data });
-      setPages((old) => old.map((pg, index) => index === pageIndex ? { ...pg, items: [...pg.items, created] } : pg));
-      setSelectedId(created.id); setStatus("फोटो जोड़ दी गई।");
-    } catch (error) { setStatus(error instanceof Error ? error.message : "फोटो नहीं जुड़ पाई।"); }
+    const src = URL.createObjectURL(photo);
+    setCropRequest({ src, fileName: photo.name, targetId: null });
   }
-  async function replaceSelectedPhoto(photo?: File) {
+  function replaceSelectedPhoto(photo?: File) {
     if (!photo || !selected || selected.kind !== "image") return;
-    try {
-      setStatus("फोटो बदली जा रही है...");
-      const data = await compressImage(photo);
-      updateItem(selected.id, { image: data, text: photo.name });
-      setStatus("चुनी हुई फोटो बदल दी गई।");
-    } catch (error) { setStatus(error instanceof Error ? error.message : "फोटो नहीं बदली जा सकी।"); }
+    const src = URL.createObjectURL(photo);
+    setCropRequest({ src, fileName: photo.name, targetId: selected.id });
+  }
+  function applyCroppedPhoto(dataUrl: string) {
+    if (!cropRequest) return;
+    const request = cropRequest;
+    if (request.targetId) {
+      setPages((old) => old.map((pg) => ({ ...pg, items: pg.items.map((entry) => entry.id === request.targetId ? { ...entry, image: dataUrl, text: request.fileName } : entry) })));
+      setSelectedId(request.targetId);
+      setStatus("कटी हुई फोटो बदल दी गई।");
+    } else {
+      const created = item("image", request.fileName, 24, 250, 330, 210, { image: dataUrl });
+      setPages((old) => old.map((pg, index) => index === pageIndex ? { ...pg, items: [...pg.items, created] } : pg));
+      setSelectedId(created.id);
+      setStatus("फोटो काटकर अखबार में जोड़ दी गई।");
+    }
+    URL.revokeObjectURL(request.src);
+    setCropRequest(null);
+  }
+  function cancelPhotoCrop() {
+    if (cropRequest) URL.revokeObjectURL(cropRequest.src);
+    setCropRequest(null);
   }
   function updateName(value: string) {
     setName(value);
@@ -874,7 +891,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
   return <section className="full-editor">
     <div className="full-editor-top">
       <div><strong>Newspaper Studio — अखबार डिजाइनर</strong><small>{status}</small></div>
-      <div className="full-editor-actions"><button type="button" onClick={saveDesign} disabled={busy || !draftLoaded}>ऑनलाइन सेव करें</button><button type="button" className="primary" onClick={exportPdf} disabled={busy}>PDF डाउनलोड</button><button type="button" onClick={onClose}>बंद करें</button></div>
+      <div className="full-editor-actions"><button type="button" onClick={saveDesign} disabled={busy || !draftLoaded}>ऑनलाइन सेव करें</button><button type="button" className="primary" onClick={exportPdf} disabled={busy}>PDF डाउनलोड</button><PagedPrintPreview pages={pages} size={size} title={name} /><button type="button" onClick={onClose}>बंद करें</button></div>
     </div>
     <div className="design-settings">
       <label>अखबार का नाम<input value={name} onChange={(e) => updateName(e.target.value)} /></label>
@@ -938,17 +955,22 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       </aside>
       <div className="design-stage">
         <div className="design-stage-toolbar"><button type="button" disabled={pageIndex === 0} onClick={() => { setPageIndex(pageIndex - 1); setSelectedId(null); }}>← पिछला पेज</button><span>खबर चुनें → दाईं ओर लिखावट बदलें → पेज पर खींचकर जगह बदलें</span><button type="button" disabled={pageIndex >= pages.length - 1} onClick={() => { setPageIndex(pageIndex + 1); setSelectedId(null); }}>अगला पेज →</button></div>
-        <div className="newspaper-page" style={{ aspectRatio: `${PAGE_WIDTH} / ${height}`, filter: colorMode === "mono" ? "grayscale(1)" : "none" }} onPointerDown={() => setSelectedId(null)}>
-          {current.pdfBackground && <img className="page-pdf-background" src={current.pdfBackground} alt="PDF background" />}
-          {current.items.map((entry) => <div key={entry.id} onPointerDown={(e) => { setSelectedId(entry.id); moveItem(entry.id, e); }} className={`design-item kind-${entry.kind} ${selectedId === entry.id ? "chosen" : ""}`} style={{ left: entry.x / PAGE_WIDTH * 100 + "%", top: entry.y / height * 100 + "%", width: entry.w / PAGE_WIDTH * 100 + "%", height: entry.h / height * 100 + "%", color: entry.color, background: entry.kind === "image" && entry.image ? "transparent" : entry.background, fontSize: `clamp(7px, ${entry.fontSize / PAGE_WIDTH * 100}cqw, 42px)`, fontFamily: entry.fontFamily === "serif" || entry.kind === "masthead" || entry.kind === "headline" ? "Georgia, serif" : "Arial, sans-serif", textAlign: entry.align || "left", columnCount: entry.kind === "article" ? entry.columns || 1 : 1, columnRule: entry.kind === "article" && (entry.columns || 1) > 1 ? "1px solid #d8ddd9" : "none" }}>
-            {entry.kind === "image" && entry.image ? <img src={entry.image} alt={entry.text || "अखबार फोटो"} /> : entry.text}
-          </div>)}
+        <div className="newspaper-page fabric-newspaper-page" onPointerDown={(event) => { if (event.target === event.currentTarget) setSelectedId(null); }}>
+          <FabricNewspaperCanvas
+            items={current.items}
+            height={height}
+            colorMode={colorMode}
+            selectedId={selectedId}
+            backgroundImage={current.pdfBackground}
+            onSelect={setSelectedId}
+            onItemChange={(id, patch) => updateItem(id, patch)}
+          />
         </div>
       </div>
       <aside className="design-properties">
         <h3>आसान एडिटिंग</h3>
         {selected ? <>
-          {selected.kind !== "image" && selected.kind !== "rule" && <label>यहाँ खबर या हेडलाइन लिखें<textarea className="easy-text-editor" value={selected.text || ""} onChange={(e) => updateItem(selected.id, { text: e.target.value })} rows={7} placeholder="अपनी खबर यहाँ लिखें..." /></label>}
+          {selected.kind === "article" ? <label>खबर लिखें और फॉर्मेट करें<RichStoryEditor value={selected.richHtml || selected.text || ""} onChange={(richHtml, text) => updateItem(selected.id, { richHtml, text })} /></label> : selected.kind !== "image" && selected.kind !== "rule" ? <label>यहाँ खबर या हेडलाइन लिखें<textarea className="easy-text-editor" value={selected.text || ""} onChange={(e) => updateItem(selected.id, { text: e.target.value })} rows={7} placeholder="अपनी खबर यहाँ लिखें..." /></label> : null}
           {selected.kind === "image" && <><label>फोटो का नाम<input value={selected.text || ""} readOnly /></label><label className="replace-photo">फोटो बदलने के लिए यहाँ चुनें<input type="file" accept="image/*" onChange={(e) => replaceSelectedPhoto(e.target.files?.[0])} /></label></>}
           {selected.kind !== "image" && selected.kind !== "rule" && <>
             <div className="easy-font-size">
@@ -984,6 +1006,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
       </aside>
     </div>
     {!draftLoaded && <p className="editor-saving-note">आपका पुराना डिजाइन देखा जा रहा है...</p>}
-    <p className="editor-saving-note">यह एडिटर खाली पेज से नया अखबार बनाने और पुरानी PDF के ऊपर नया डिजाइन लगाने, दोनों के लिए है। मूल PDF के अंदर छपा हुआ टेक्स्ट सीधे हटाने/बदलने की सुविधा अभी नहीं है।</p>
+    <p className="editor-saving-note">अब पेज लेआउट Fabric.js पर, खबर का संपादन Tiptap पर, फोटो क्रॉपिंग Cropper.js पर और प्रिंट पेज Paged.js पर चलता है। PDF आयात के लिए PDF.js और PDF फाइल बनाने के लिए pdf-lib इस्तेमाल हो रहे हैं।</p>
+    {cropRequest && <PhotoCropDialog src={cropRequest.src} onApply={applyCroppedPhoto} onCancel={cancelPhotoCrop} />}
   </section>;
 }
