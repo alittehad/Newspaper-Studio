@@ -791,10 +791,11 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     if (!reference) return;
     setOcrBusy(true);
     setStatus("OCR चल रहा है: हिंदी और अंग्रेज़ी टेक्स्ट पहचाना जा रहा है...");
-    let worker: Awaited<ReturnType<typeof import("tesseract.js").createWorker>> | null = null;
+    let terminateWorker: (() => Promise<unknown>) | null = null;
     try {
       const { createWorker } = await import("tesseract.js");
-      worker = await createWorker("eng+hin");
+      const worker = await createWorker("eng+hin");
+      terminateWorker = () => worker.terminate();
       const result = await worker.recognize(reference);
       const image = await imageFromSource(reference);
       const scale = Math.min(PAGE_WIDTH / image.width, height / image.height);
@@ -837,7 +838,7 @@ export default function NewspaperEditor({ file, onClose, pageSize, newspaperName
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "OCR पूरा नहीं हो पाया।");
     } finally {
-      if (worker) await worker.terminate().catch(() => undefined);
+      if (terminateWorker) await terminateWorker().catch(() => undefined);
       setOcrBusy(false);
     }
   }
