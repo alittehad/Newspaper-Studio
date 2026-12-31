@@ -11,14 +11,14 @@ A YouTube creator workspace built with Next.js 15. The first implementation focu
 - Resumable video upload directly from the browser to YouTube
 - Title, description, tags and public/unlisted/private visibility
 - Scheduled publishing and disconnect control
-- Template-based Hindi, Urdu and English script drafts (not AI-generated)
+- AI-generated Hindi, Urdu and English news scripts, titles, descriptions, tags and thumbnail text through Groq API (requires user-supplied free-tier API key)
 - Browser-side 1280 × 720 PNG thumbnail maker
 - Basic browser video trimming with WebM export (browser support and memory limits apply)
 - Modular structure for later Facebook and Instagram integrations
 
 ## Not implemented yet
 
-Actual AI script generation, AI voice, advanced multi-clip editing/rendering, captions, music mixing, unattended topic research and recurring background auto-publishing are not active. The script tool is a fill-in template, not an AI model. The free auto-video maker renders a five-scene text slideshow in the browser and exports WebM using MediaRecorder; it uses the editable script draft as slide text when present, and includes a browser speech preview that is not embedded in the exported video. It does not generate AI images, AI narration audio files, or factual research. Browser codec support and memory vary by device. The thumbnail maker is a local canvas tool, and the trimmer uses browser MediaRecorder to export WebM. Upload and scheduling require the user to review the result and confirm publishing.
+AI voice audio embedded in videos, advanced multi-clip editing/rendering, captions, music mixing, verified live-news research and recurring background auto-publishing are not active. AI scripts are generated from the topic and any background facts the user supplies; the model does not independently verify breaking-news facts. The free auto-video maker renders a five-scene text slideshow in the browser and exports WebM using MediaRecorder; it uses the editable script draft as slide text when present, and includes a browser speech preview that is not embedded in the exported video. It does not generate AI images, AI narration audio files, or factual research. Browser codec support and memory vary by device. The thumbnail maker is a local canvas tool, and the trimmer uses browser MediaRecorder to export WebM. Upload and scheduling require the user to review the result and confirm publishing.
 
 ## Google / YouTube setup
 
@@ -32,11 +32,11 @@ Actual AI script generation, AI voice, advanced multi-clip editing/rendering, ca
    - `GOOGLE_CLIENT_SECRET`
    - `YOUTUBE_REDIRECT_URI` (exactly the URI registered above)
    - `YOUTUBE_TOKEN_ENCRYPTION_KEY` (generate with `openssl rand -base64 32`)
-   - `NEXT_PUBLIC_APP_URL` (your deployed app origin)
+   - `NEXT_PUBLIC_APP_URL` (your deployed app origin)\n   - `GROQ_API_KEY` (optional; create a free-tier key at https://console.groq.com/keys)\n   - `GROQ_MODEL` (optional; defaults to `openai/gpt-oss-20b`)
 7. Redeploy after setting environment variables.
 8. Open the app and choose **Google से YouTube कनेक्ट करें**.
 
-Never commit OAuth client secrets or the token encryption key. The session cookie is HttpOnly and stores encrypted token data. Use HTTPS in production.
+Never commit OAuth client secrets, the token encryption key, or the Groq API key. Keep `GROQ_API_KEY` server-side in Vercel Environment Variables; never put it in a `NEXT_PUBLIC_` variable. Groq's free tier has request/token limits and may return rate-limit errors. Do not upgrade to a paid plan unless you explicitly choose to. The session cookie is HttpOnly and stores encrypted token data. Use HTTPS in production.
 
 ## API quota and Google verification notes
 
