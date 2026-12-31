@@ -98,17 +98,17 @@ function makeTemplate(template: string, name: string): DesignPage {
   const paper = (items: DesignItem[]): DesignPage => ({ items });
   const title = item("masthead", name, 24, 14, 712, 72, { fontSize: 44, align: "center" });
   const line = item("rule", "", 24, 94, 712, 4);
-  const strip = (text: string, background = "#1c604c") => item("section", text, 24, 108, 712, 30, { fontSize: 15, background });
-  const story = "यहाँ खबर की पूरी जानकारी लिखें। रिपोर्ट, जरूरी तथ्य, बयान और पाठकों के लिए उपयोगी जानकारी जोड़ें।";
-  const smallStory = "इस खबर का विवरण यहाँ लिखें。";
+  const strip = (text: string, background = "#1c604c") => item("section", text + "  |  नमूना अंक • अभ्यास हेतु", 24, 108, 712, 30, { fontSize: 15, background });
+  const story = "नगर में नागरिक सुविधाओं को बेहतर बनाने के लिए नई पहल शुरू की गई है। स्थानीय प्रशासन के अनुसार पेयजल, सफाई और सड़क मरम्मत से जुड़े कामों को प्राथमिकता दी जाएगी। वार्ड स्तर पर शिकायतें दर्ज करने की व्यवस्था बनाई जाएगी और संबंधित विभागों से समयबद्ध कार्रवाई की रिपोर्ट मांगी जाएगी। नागरिकों ने कहा कि योजना का लाभ तभी मिलेगा जब काम नियमित रूप से जमीन पर दिखाई देगा। यह अभ्यास के लिए तैयार किया गया नमूना समाचार है, वास्तविक घटना की रिपोर्ट नहीं।";
+  const smallStory = "स्थानीय लोगों ने सार्वजनिक सुविधाओं, सफाई और यातायात व्यवस्था में सुधार की मांग रखी। अधिकारियों से नियमित निरीक्षण और शिकायतों पर कार्रवाई की अपेक्षा जताई गई। यह केवल नमूना समाचार है।";
 
   // Original, editable layouts inspired by common Indian newspaper design families.
   if (template === "hindi-national") return paper([
     item("masthead", name, 24, 12, 712, 76, { fontSize: 48, align: "center", fontFamily: "serif" }),
     item("rule", "", 24, 94, 712, 3),
     strip("राष्ट्रीय  |  देश-दुनिया  |  प्रदेश  |  कारोबार  |  खेल", "#173b2e"),
-    item("headline", "देश की सबसे बड़ी खबर की मुख्य सुर्खी यहाँ लिखें", 24, 151, 712, 100, { fontSize: 38, align: "center" }),
-    item("image", "मुख्य समाचार की बड़ी तस्वीर", 24, 265, 420, 250),
+    item("headline", "नगर में नागरिक सुविधाओं के लिए नई पहल, वार्ड स्तर पर शिकायत व्यवस्था बनेगी", 24, 151, 712, 100, { fontSize: 38, align: "center" }),
+    item("image", "नागरिक बैठक की मुख्य तस्वीर", 24, 265, 420, 250),
     item("article", story, 465, 265, 271, 250, { columns: 2, fontSize: 13 }),
     item("headline", "दूसरी प्रमुख खबर", 24, 532, 220, 50, { fontSize: 22 }),
     item("article", smallStory, 24, 590, 220, 250, { columns: 2, fontSize: 12 }),
@@ -122,7 +122,7 @@ function makeTemplate(template: string, name: string): DesignPage {
     item("masthead", name, 24, 12, 712, 72, { fontSize: 46, align: "center" }),
     item("rule", "", 24, 91, 712, 4),
     strip("आपका शहर  |  जिला  |  तहसील  |  आसपास", "#8d2b22"),
-    item("headline", "शहर और प्रदेश की सबसे अहम खबर", 24, 151, 712, 86, { fontSize: 35 }),
+    item("headline", "शहर में सफाई और पेयजल व्यवस्था सुधारने की नई योजना", 24, 151, 712, 86, { fontSize: 35 }),
     item("image", "स्थानीय समाचार की मुख्य तस्वीर", 24, 250, 350, 230),
     item("article", story, 390, 250, 346, 230, { columns: 2, fontSize: 13 }),
     item("headline", "नगर की समस्याएँ और जनता की आवाज़", 24, 500, 350, 54, { fontSize: 23 }),
@@ -135,7 +135,7 @@ function makeTemplate(template: string, name: string): DesignPage {
     item("masthead", name, 24, 14, 712, 70, { fontSize: 44, align: "left", fontFamily: "serif" }),
     item("rule", "", 24, 91, 712, 2),
     strip("आज का संस्करण  •  राजनीति  •  समाज  •  विचार  •  जीवनशैली", "#304b42"),
-    item("headline", "आज की सबसे बड़ी खबर — साफ़ और प्रभावशाली प्रस्तुति", 24, 153, 470, 92, { fontSize: 33 }),
+    item("headline", "नागरिक सुविधाओं पर नई पहल: वार्ड स्तर पर होगी निगरानी", 24, 153, 470, 92, { fontSize: 33 }),
     item("image", "मुख्य खबर की तस्वीर", 515, 153, 220, 170),
     item("article", story, 24, 260, 470, 330, { columns: 3, fontSize: 13 }),
     item("headline", "देश और दुनिया से", 515, 345, 220, 50, { fontSize: 21 }),
@@ -149,11 +149,11 @@ function makeTemplate(template: string, name: string): DesignPage {
     item("masthead", name, 24, 12, 712, 78, { fontSize: 48, align: "center", fontFamily: "serif" }),
     item("rule", "", 24, 96, 712, 4),
     strip("NATION  |  WORLD  |  CITY  |  BUSINESS  |  SPORTS", "#253d56"),
-    item("headline", "Write the lead headline of today's edition", 24, 153, 712, 96, { fontSize: 37, fontFamily: "serif" }),
-    item("image", "Add the lead news photograph", 24, 265, 420, 250),
-    item("article", "Write the full report here with facts, quotes and context for readers.", 465, 265, 271, 250, { columns: 2, fontSize: 13, fontFamily: "serif" }),
+    item("headline", "City plans a new drive to improve water, roads and sanitation", 24, 153, 712, 96, { fontSize: 37, fontFamily: "serif" }),
+    item("image", "मुख्य खबर की तस्वीर यहाँ लगाएँ", 24, 265, 420, 250),
+    item("article", "The city is focusing on drinking water, sanitation and road repairs. Ward-level complaint desks and regular reviews are proposed. This is sample editorial content for layout demonstration, not a report of a verified event.", 465, 265, 271, 250, { columns: 2, fontSize: 13, fontFamily: "serif" }),
     item("headline", "More top stories", 24, 535, 712, 50, { fontSize: 24, fontFamily: "serif" }),
-    item("article", "Write another story here.", 24, 595, 224, 245, { columns: 2, fontSize: 12 }),
+    item("article", "Residents seek better public transport, cleaner streets and timely repairs. This is sample content for the newspaper layout.", 24, 595, 224, 245, { columns: 2, fontSize: 12 }),
     item("article", "Write another story here.", 268, 595, 224, 245, { columns: 2, fontSize: 12 }),
     item("article", "Write another story here.", 512, 595, 224, 245, { columns: 2, fontSize: 12 }),
   ]);
@@ -162,10 +162,10 @@ function makeTemplate(template: string, name: string): DesignPage {
     item("masthead", name, 24, 16, 712, 70, { fontSize: 45, align: "center", fontFamily: "serif" }),
     item("rule", "", 24, 94, 712, 5),
     strip("EDITORIAL  |  NATIONAL  |  WORLD  |  CULTURE", "#343c44"),
-    item("headline", "A considered headline for the day's most important story", 60, 153, 640, 110, { fontSize: 34, align: "center", fontFamily: "serif" }),
-    item("article", "Write a detailed report with evidence, context and multiple viewpoints.", 60, 280, 300, 390, { columns: 2, fontSize: 14, fontFamily: "serif" }),
-    item("image", "Add a documentary photograph", 390, 280, 310, 220),
-    item("article", "Write the supporting details here.", 390, 515, 310, 155, { columns: 2, fontSize: 12, fontFamily: "serif" }),
+    item("headline", "Public services in focus as city plans ward-level monitoring", 60, 153, 640, 110, { fontSize: 34, align: "center", fontFamily: "serif" }),
+    item("article", "This sample report examines public services, civic planning and the importance of transparent monitoring. It is demonstration copy, not a verified news report.", 60, 280, 300, 390, { columns: 2, fontSize: 14, fontFamily: "serif" }),
+    item("image", "विशेष रिपोर्ट की तस्वीर यहाँ लगाएँ", 390, 280, 310, 220),
+    item("article", "Residents say regular updates and public accountability are essential. Sample copy for layout demonstration.", 390, 515, 310, 155, { columns: 2, fontSize: 12, fontFamily: "serif" }),
     item("rule", "", 60, 695, 640, 2),
     item("headline", "Editorial and analysis", 60, 715, 640, 52, { fontSize: 24, align: "center", fontFamily: "serif" }),
     item("article", story, 60, 775, 640, 150, { columns: 3, fontSize: 13, fontFamily: "serif" }),
@@ -175,7 +175,7 @@ function makeTemplate(template: string, name: string): DesignPage {
     item("masthead", name, 24, 12, 712, 70, { fontSize: 42, align: "left", fontFamily: "serif" }),
     item("rule", "", 24, 90, 712, 4),
     strip("SPECIAL INVESTIGATION  •  ग्राउंड रिपोर्ट", "#9d2929"),
-    item("headline", "बड़ा खुलासा: मुख्य जांच रिपोर्ट की दमदार हेडलाइन", 24, 150, 712, 120, { fontSize: 39, fontFamily: "serif" }),
+    item("headline", "ग्राउंड रिपोर्ट: नागरिक सुविधाओं की योजनाओं का असर कितना?", 24, 150, 712, 120, { fontSize: 39, fontFamily: "serif" }),
     item("article", "रिपोर्टर का नाम  |  स्थान  |  तारीख", 24, 278, 712, 25, { fontSize: 12, color: "#7a332e" }),
     item("image", "जांच रिपोर्ट की मुख्य तस्वीर", 24, 318, 350, 230),
     item("article", story, 390, 318, 346, 230, { columns: 2, fontSize: 13 }),
@@ -188,7 +188,7 @@ function makeTemplate(template: string, name: string): DesignPage {
     item("rule", "", 24, 92, 712, 3),
     strip("MARKETS  •  ECONOMY  •  COMPANIES  •  PERSONAL FINANCE", "#17395c"),
     item("section", "SENSEX  |  NIFTY  |  GOLD  |  DOLLAR  |  MARKET UPDATE", 24, 150, 712, 36, { background: "#e7eef5", color: "#17395c", fontSize: 14 }),
-    item("headline", "बाजार और अर्थव्यवस्था की मुख्य खबर", 24, 205, 470, 88, { fontSize: 34, fontFamily: "serif" }),
+    item("headline", "छोटे कारोबार को बढ़ावा देने पर स्थानीय व्यापारियों का जोर", 24, 205, 470, 88, { fontSize: 34, fontFamily: "serif" }),
     item("image", "कंपनी / बाजार की तस्वीर", 515, 205, 220, 155),
     item("article", story, 24, 305, 470, 300, { columns: 3, fontSize: 12 }),
     item("headline", "कंपनियों की खबरें", 515, 385, 220, 48, { fontSize: 21 }),
@@ -202,7 +202,7 @@ function makeTemplate(template: string, name: string): DesignPage {
     item("masthead", name, 24, 12, 712, 70, { fontSize: 45, align: "left" }),
     item("rule", "", 24, 90, 712, 3),
     strip("MUMBAI  •  CITY  •  PEOPLE  •  WHAT'S ON", "#b72e32"),
-    item("headline", "शहर की आज की सबसे बड़ी और तेज़ खबर", 24, 150, 712, 92, { fontSize: 38 }),
+    item("headline", "शहर की सड़कों और यातायात पर नागरिकों ने उठाए सवाल", 24, 150, 712, 92, { fontSize: 38 }),
     item("image", "शहर की मुख्य तस्वीर", 24, 255, 712, 300),
     item("headline", "आपके शहर की खबरें", 24, 570, 345, 50, { fontSize: 24 }),
     item("article", story, 24, 630, 345, 245, { columns: 2, fontSize: 12 }),
@@ -215,7 +215,7 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "modern") return paper([
     item("masthead", name, 24, 18, 712, 66, { fontSize: 40, align: "left" }), line,
     strip("आज की खबरें  •  विशेष रिपोर्ट  •  देश-दुनिया"),
-    item("headline", "आज की सबसे बड़ी खबर यहाँ लिखें", 24, 151, 470, 94, { fontSize: 34 }),
+    item("headline", "नगर में नागरिक सुविधाओं को बेहतर बनाने की पहल", 24, 151, 470, 94, { fontSize: 34 }),
     item("ad", "विज्ञापन\nआपका संदेश यहाँ", 515, 151, 220, 185),
     item("article", story, 24, 265, 470, 470, { columns: 3 }),
     item("article", smallStory, 515, 365, 220, 245, { columns: 1, fontSize: 13 }),
@@ -224,7 +224,7 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "breaking") return paper([
     item("masthead", name, 24, 18, 712, 62, { fontSize: 38 }),
     strip("BREAKING NEWS  •  ताज़ा खबर", "#b51f2b"),
-    item("headline", "बड़ी खबर की मुख्य हेडलाइन यहाँ लिखें", 24, 153, 712, 112, { fontSize: 40 }),
+    item("headline", "नागरिक सुविधाओं पर प्रशासन की नई पहल", 24, 153, 712, 112, { fontSize: 40 }),
     item("article", story, 24, 285, 712, 360, { columns: 4 }),
     item("ad", "विज्ञापन स्थान", 24, 675, 712, 75),
   ]);
@@ -232,8 +232,8 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "compact") return paper([
     item("masthead", name, 24, 14, 712, 65, { fontSize: 42 }), line,
     strip("आज का अंक  |  तारीख  |  शहर संस्करण", "#3e4652"),
-    item("headline", "मुख्य समाचार की बड़ी हेडलाइन", 24, 154, 420, 105, { fontSize: 36 }),
-    item("image", "मुख्य तस्वीर यहाँ जोड़ें", 465, 154, 270, 205),
+    item("headline", "नगर में सफाई और पेयजल व्यवस्था सुधारने की योजना", 24, 154, 420, 105, { fontSize: 36 }),
+    item("image", "मुख्य समाचार की तस्वीर यहाँ लगाएँ", 465, 154, 270, 205),
     item("article", story, 24, 275, 420, 380, { columns: 2 }),
     item("headline", "दूसरी अहम खबर", 465, 385, 270, 55, { fontSize: 22 }),
     item("article", smallStory, 465, 450, 270, 205, { columns: 2, fontSize: 12 }),
@@ -241,16 +241,16 @@ function makeTemplate(template: string, name: string): DesignPage {
 
   if (template === "photo") return paper([
     item("masthead", name, 24, 14, 712, 62, { fontSize: 40 }), line,
-    strip("फोटो स्टोरी  •  आज की खास तस्वीर", "#263b55"),
+    strip("फोटो स्टोरी  •  नमूना अंक", "#263b55"),
     item("image", "बड़ी मुख्य तस्वीर यहाँ जोड़ें", 24, 152, 712, 350),
-    item("headline", "तस्वीर से जुड़ी सबसे बड़ी खबर", 24, 518, 712, 82, { fontSize: 34 }),
+    item("headline", "तस्वीर के पीछे की कहानी: शहर की बदलती जरूरतें", 24, 518, 712, 82, { fontSize: 34 }),
     item("article", story, 24, 612, 440, 280, { columns: 3 }),
     item("article", smallStory, 485, 612, 250, 280, { columns: 2, fontSize: 13 }),
   ]);
 
   if (template === "local") return paper([
     title, line, strip("आपका शहर  •  वार्ड समाचार  •  स्थानीय रिपोर्ट", "#17634f"),
-    item("headline", "शहर की सबसे बड़ी खबर यहाँ लिखें", 24, 153, 712, 78, { fontSize: 32 }),
+    item("headline", "वार्डों में सफाई और सड़क मरम्मत की मांग तेज", 24, 153, 712, 78, { fontSize: 32 }),
     item("image", "स्थानीय खबर की तस्वीर", 24, 245, 330, 205),
     item("article", story, 370, 245, 366, 205, { columns: 2, fontSize: 13 }),
     item("headline", "नगरपालिका और जनसमस्याएँ", 24, 472, 340, 55, { fontSize: 22 }),
@@ -262,7 +262,7 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "sports") return paper([
     item("masthead", name, 24, 14, 712, 65, { fontSize: 42 }), line,
     strip("खेल जगत  •  क्रिकेट  •  फुटबॉल  •  अन्य खेल", "#a52b2b"),
-    item("headline", "मैदान की सबसे बड़ी खबर", 24, 153, 712, 75, { fontSize: 38 }),
+    item("headline", "खेल मैदानों को बेहतर बनाने की मांग, युवाओं ने रखे सुझाव", 24, 153, 712, 75, { fontSize: 38 }),
     item("image", "मैच की मुख्य तस्वीर", 24, 240, 420, 260),
     item("article", story, 465, 240, 271, 260, { columns: 2, fontSize: 13 }),
     item("headline", "मैच का पूरा हाल", 24, 520, 330, 55, { fontSize: 23 }),
@@ -274,7 +274,7 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "business") return paper([
     item("masthead", name, 24, 14, 712, 65, { fontSize: 40, align: "left" }), line,
     strip("व्यापार  •  बाजार  •  अर्थव्यवस्था", "#263b55"),
-    item("headline", "बाजार और कारोबार की बड़ी खबर", 24, 153, 712, 82, { fontSize: 34 }),
+    item("headline", "स्थानीय कारोबार को बढ़ावा देने के लिए नई पहल पर चर्चा", 24, 153, 712, 82, { fontSize: 34 }),
     item("article", story, 24, 248, 440, 390, { columns: 3 }),
     item("ad", "व्यापार विज्ञापन\nअपना विज्ञापन यहाँ लगाएँ", 485, 248, 250, 150),
     item("headline", "आज का बाजार", 485, 418, 250, 48, { fontSize: 21 }),
@@ -284,7 +284,7 @@ function makeTemplate(template: string, name: string): DesignPage {
 
   if (template === "education") return paper([
     title, line, strip("शिक्षा  •  परीक्षा  •  करियर  •  युवा", "#24618a"),
-    item("headline", "शिक्षा जगत की मुख्य खबर", 24, 153, 712, 78, { fontSize: 34 }),
+    item("headline", "स्कूलों में डिजिटल शिक्षा और पुस्तकालय सुविधाओं पर जोर", 24, 153, 712, 78, { fontSize: 34 }),
     item("image", "स्कूल / कॉलेज की तस्वीर", 24, 244, 300, 190),
     item("article", story, 340, 244, 396, 190, { columns: 2, fontSize: 13 }),
     item("headline", "परीक्षा और परिणाम", 24, 455, 340, 52, { fontSize: 22 }),
@@ -297,7 +297,7 @@ function makeTemplate(template: string, name: string): DesignPage {
     item("masthead", name, 24, 14, 712, 65, { fontSize: 40 }), line,
     strip("मनोरंजन  •  सिनेमा  •  टीवी  •  संस्कृति", "#642d69"),
     item("image", "फिल्म / कलाकार की तस्वीर", 24, 152, 712, 310),
-    item("headline", "मनोरंजन की बड़ी खबर यहाँ लिखें", 24, 476, 712, 80, { fontSize: 34 }),
+    item("headline", "स्थानीय कलाकारों को मंच देने के लिए सांस्कृतिक कार्यक्रम", 24, 476, 712, 80, { fontSize: 34 }),
     item("article", story, 24, 568, 440, 290, { columns: 3 }),
     item("article", smallStory, 485, 568, 250, 290, { columns: 2 }),
   ]);
@@ -305,7 +305,7 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "editorial") return paper([
     item("masthead", name, 24, 14, 712, 66, { fontSize: 43 }), line,
     strip("संपादकीय  •  विचार  •  आपकी राय", "#343b44"),
-    item("headline", "आज का संपादकीय शीर्षक", 24, 153, 712, 90, { fontSize: 36, align: "center" }),
+    item("headline", "शहर का विकास तभी, जब नागरिकों की आवाज सुनी जाए", 24, 153, 712, 90, { fontSize: 36, align: "center" }),
     item("article", "यहाँ संपादकीय लेख लिखें। अपना विचार, तर्क, तथ्य और निष्कर्ष विस्तार से लिखें।", 72, 260, 616, 420, { columns: 2, fontSize: 16, fontFamily: "serif" }),
     item("rule", "", 72, 700, 616, 3),
     item("headline", "पाठकों की राय", 72, 720, 250, 48, { fontSize: 22 }),
@@ -315,7 +315,7 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "sunday") return paper([
     item("masthead", name, 24, 14, 712, 70, { fontSize: 46, align: "center" }), line,
     strip("रविवार विशेष  •  फीचर  •  जीवनशैली  •  संस्कृति", "#7b5731"),
-    item("headline", "इस रविवार की खास कवर स्टोरी", 24, 153, 712, 90, { fontSize: 36 }),
+    item("headline", "रविवार विशेष: बदलते शहर में नागरिक जीवन की नई चुनौतियाँ", 24, 153, 712, 90, { fontSize: 36 }),
     item("image", "कवर स्टोरी की तस्वीर", 24, 252, 430, 290),
     item("article", story, 475, 252, 261, 290, { columns: 2, fontSize: 13 }),
     item("headline", "खास लेख और रोचक खबरें", 24, 560, 712, 55, { fontSize: 25 }),
@@ -336,7 +336,7 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "marathi") return paper([
     item("masthead", name, 24, 14, 712, 70, { fontSize: 43 }), line,
     strip("महाराष्ट्र  •  स्थानिक बातम्या  •  देश-विदेश"),
-    item("headline", "आजची प्रमुख बातमी येथे लिहा", 24, 153, 712, 82, { fontSize: 34 }),
+    item("headline", "शहरातील स्वच्छता आणि पाणीपुरवठा सुधारण्यासाठी नवी योजना", 24, 153, 712, 82, { fontSize: 34 }),
     item("image", "मुख्य बातमीचा फोटो", 24, 247, 330, 210),
     item("article", "येथे बातमीचा संपूर्ण तपशील लिहा. महत्त्वाची माहिती आणि प्रतिक्रिया जोडा.", 370, 247, 366, 300, { columns: 2, fontSize: 14 }),
     item("headline", "दुसरी महत्त्वाची बातमी", 24, 480, 330, 52, { fontSize: 22 }),
@@ -346,7 +346,7 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "gujarati") return paper([
     item("masthead", name, 24, 14, 712, 70, { fontSize: 43 }), line,
     strip("ગુજરાત  •  સ્થાનિક સમાચાર  •  દેશ-વિદેશ", "#17634f"),
-    item("headline", "આજના મુખ્ય સમાચાર અહીં લખો", 24, 153, 712, 82, { fontSize: 34 }),
+    item("headline", "શહેરમાં સફાઈ અને પાણી પુરવઠા સુધારવા નવી પહેલ", 24, 153, 712, 82, { fontSize: 34 }),
     item("image", "મુખ્ય સમાચારનો ફોટો", 24, 247, 330, 210),
     item("article", "સમાચારની સંપૂર્ણ વિગતો અહીં લખો. મહત્વની માહિતી અને પ્રતિભાવો ઉમેરો.", 370, 247, 366, 300, { columns: 2, fontSize: 14 }),
     item("headline", "બીજા મહત્વના સમાચાર", 24, 480, 330, 52, { fontSize: 22 }),
@@ -356,7 +356,7 @@ function makeTemplate(template: string, name: string): DesignPage {
   if (template === "english") return paper([
     item("masthead", name, 24, 14, 712, 70, { fontSize: 44 }), line,
     strip("NATIONAL  |  LOCAL  |  WORLD  |  BUSINESS", "#253e59"),
-    item("headline", "Write the main headline of today's edition", 24, 153, 712, 82, { fontSize: 34 }),
+    item("headline", "City launches a sample plan to improve public services", 24, 153, 712, 82, { fontSize: 34 }),
     item("image", "Add the lead news photograph", 24, 247, 330, 210),
     item("article", "Write the complete news report here. Add facts, quotes and important details for your readers.", 370, 247, 366, 300, { columns: 2, fontSize: 14 }),
     item("headline", "More top stories", 24, 480, 330, 52, { fontSize: 22 }),
@@ -366,25 +366,25 @@ function makeTemplate(template: string, name: string): DesignPage {
   // Classic newspaper layout
   return paper([
     title, line, strip("राष्ट्रीय  |  स्थानीय  |  खेल  |  व्यापार"),
-    item("headline", "आज की मुख्य खबर की हेडलाइन", 24, 151, 712, 82, { fontSize: 33 }),
+    item("headline", "नगर में नागरिक सुविधाओं को बेहतर बनाने की नई पहल", 24, 151, 712, 82, { fontSize: 33 }),
     item("article", "खबर की शुरुआत यहाँ लिखें। महत्वपूर्ण जानकारी, बयान और रिपोर्ट का पूरा विवरण यहाँ लिखें।", 24, 247, 440, 430, { columns: 3 }),
     item("ad", "विज्ञापन\nअपना विज्ञापन यहाँ लगाएँ", 485, 247, 250, 155),
-    item("headline", "दूसरी खबर की हेडलाइन", 485, 426, 250, 58, { fontSize: 21 }),
+    item("headline", "वार्ड स्तर पर शिकायत सुनवाई की व्यवस्था पर जोर", 485, 426, 250, 58, { fontSize: 21 }),
     item("article", "दूसरी खबर का विवरण यहाँ लिखें।", 485, 495, 250, 180, { columns: 2, fontSize: 12 }),
   ]);
 }
 
 
 function makeFullEdition(template: string, name: string): DesignPage[] | null {
-  const story = "यहाँ पूरी खबर लिखें। रिपोर्टर की जानकारी, जरूरी तथ्य, बयान, पृष्ठभूमि और पाठकों के लिए उपयोगी विवरण जोड़ें।";
-  const shortStory = "इस खबर की पूरी जानकारी यहाँ लिखें।";
+  const story = "नगर में नागरिक सुविधाओं को बेहतर बनाने के लिए नई पहल शुरू की गई है। स्थानीय प्रशासन के अनुसार पेयजल, सफाई और सड़क मरम्मत से जुड़े कामों को प्राथमिकता दी जाएगी। वार्ड स्तर पर शिकायतें दर्ज करने की व्यवस्था बनाई जाएगी और संबंधित विभागों से समयबद्ध कार्रवाई की रिपोर्ट मांगी जाएगी। नागरिकों ने कहा कि योजना का लाभ तभी मिलेगा जब काम नियमित रूप से जमीन पर दिखाई देगा। यह अभ्यास के लिए तैयार किया गया नमूना समाचार है, वास्तविक घटना की रिपोर्ट नहीं।";
+  const shortStory = "स्थानीय लोगों ने सार्वजनिक सुविधाओं, सफाई और यातायात व्यवस्था में सुधार की मांग रखी। अधिकारियों से नियमित निरीक्षण और शिकायतों पर कार्रवाई की अपेक्षा जताई गई। यह केवल नमूना समाचार है।";
   const page = (label: string, section: string, number: number, accent: string, content: DesignItem[]): DesignPage => ({
     label,
     items: [
       item("masthead", name, 24, 9, 712, 58, { fontSize: 39, align: "center", fontFamily: "serif" }),
       item("rule", "", 24, 73, 712, 3),
-      item("section", section.toUpperCase(), 24, 84, 712, 26, { fontSize: 13, background: accent }),
-      item("article", "दिनांक: __________   संस्करण: __________   मूल्य: ______", 24, 116, 500, 20, { fontSize: 10, columns: 1, color: "#555555" }),
+      item("section", section.toUpperCase() + "  •  नमूना अंक / SAMPLE EDITION", 24, 84, 712, 26, { fontSize: 13, background: accent }),
+      item("article", "नमूना संस्करण • दिनांक: 31 दिसंबर 2026 • अभ्यास हेतु", 24, 116, 500, 20, { fontSize: 10, columns: 1, color: "#555555" }),
       item("article", "पृष्ठ " + number, 660, 116, 76, 20, { fontSize: 10, columns: 1, align: "right", color: "#555555" }),
       ...content,
       item("rule", "", 24, 1000, 712, 2),
