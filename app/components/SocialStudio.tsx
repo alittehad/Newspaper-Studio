@@ -22,6 +22,10 @@ export default function SocialStudio() {
   }
 
   function makeDraft() {
+    if (platforms.length === 0) {
+      setNotice("कम-से-कम Instagram या Facebook चुनें।");
+      return;
+    }
     if (!topic.trim()) {
       setNotice("पहले पोस्ट का विषय लिखें।");
       return;
@@ -32,9 +36,19 @@ export default function SocialStudio() {
     setNotice("शुरुआती कैप्शन ड्राफ्ट तैयार है। पोस्ट करने से पहले जानकारी जाँचें।");
   }
 
-  function copyCaption() {
-    navigator.clipboard?.writeText([caption, hashtags].filter(Boolean).join("\n\n"));
-    setNotice("कैप्शन और हैशटैग कॉपी कर दिए गए।");
+  async function copyCaption() {
+    const text = [caption, hashtags].filter(Boolean).join("\n\n");
+    if (!text.trim()) {
+      setNotice("कॉपी करने के लिए पहले कैप्शन लिखें।");
+      return;
+    }
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      setNotice("कैप्शन और हैशटैग कॉपी कर दिए गए।");
+    } catch {
+      setNotice("कॉपी नहीं हो पाया। ब्राउज़र की अनुमति जाँचें या टेक्स्ट चुनकर कॉपी करें।");
+    }
   }
 
   return (
