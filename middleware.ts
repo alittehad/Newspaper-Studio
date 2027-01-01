@@ -34,7 +34,7 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(destination);
     }
   }
-  const protectedPath = ["/studio", "/dashboard", "/admin"].some((path) => request.nextUrl.pathname.startsWith(path));
+  const protectedPath = ["/studio", "/dashboard", "/admin", "/live-studio"].some((path) => request.nextUrl.pathname.startsWith(path));
   if (protectedPath && !user) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/login";
