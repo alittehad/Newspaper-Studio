@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { decryptMetaToken } from "@/lib/meta/token-crypto";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 10;
 
 type DuePost = {
   id: string; user_id: string; account_id: string; platform: "instagram" | "facebook";
@@ -56,7 +56,7 @@ async function runPublisher(request: Request) {
       .eq("status", "pending")
       .lte("scheduled_at", new Date().toISOString())
       .order("scheduled_at", { ascending: true })
-      .limit(10);
+      .limit(1);
     if (error) throw error;
 
     const results: Array<{ id: string; status: string; message?: string }> = [];
