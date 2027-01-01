@@ -1,6 +1,6 @@
 # YouTube AI Studio
 
-A YouTube creator workspace built with Next.js 15. The first implementation focuses on secure channel connection, resumable direct video uploads, video metadata, visibility settings and scheduled publishing. The previous Newspaper Studio source remains in Git history and is not deleted.
+ZARA NEWS STUDIO is an AI news video creator workspace built with Next.js 15. The first implementation focuses on secure channel connection, resumable direct video uploads, video metadata, visibility settings and scheduled publishing. The previous Newspaper Studio source remains in Git history and is not deleted.
 
 ## Current features
 
@@ -60,7 +60,7 @@ Open `http://localhost:3000`. For local OAuth, register `http://localhost:3000/a
 Facebook and Instagram agents can be added later without replacing the YouTube dashboard.
 
 
-## ZARA NEWS REEL STUDIO multi-user foundation
+## ZARA NEWS STUDIO multi-user foundation
 
 - Public landing page at `/`; email/password sign-up and login at `/login`.
 - Supabase SSR session handling protects `/dashboard`, `/studio`, and `/admin`.
