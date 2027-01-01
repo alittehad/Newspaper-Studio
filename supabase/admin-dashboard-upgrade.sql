@@ -1,0 +1,192 @@
+-- ZARA NEWS REEL STUDIO: Admin dashboard upgrade
+-- Run this AFTER the original supabase/admin-panel.sql migration.
+-- Safe to rerun; does not require paid services.
+
+-- Extended admin dashboard: account status, site settings and audit history.
+create table if not exists public.site_settings (
+  key text primary key,
+  value jsonb not null,
+  updated_by uuid references auth.users(id) on delete set null,
+  updated_at timestamptz not null default now()
+);
+alter table public.site_settings enable row level security;
+drop policy if exists "Admins read site settings" on public.site_settings;
+create policy "Admins read site settings" on public.site_settings for select to authenticated
+using (public.is_studio_admin());
+
+create table if not exists public.admin_audit_logs (
+  id uuid primary key default gen_random_uuid(),
+  actor_id uuid references auth.users(id) on delete set null,
+  action text not null,
+  target_user_id uuid references auth.users(id) on delete set null,
+  details jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+create index if not exists admin_audit_logs_created_idx on public.admin_audit_logs(created_at desc);
+alter table public.admin_audit_logs enable row level security;
+drop policy if exists "Admins read audit logs" on public.admin_audit_logs;
+create policy "Admins read audit logs" on public.admin_audit_logs for select to authenticated
+using (public.is_studio_admin());
+
+create or replace function public.admin_set_user_active(p_user_id uuid, p_active boolean)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $func$
+begin
+  if not public.is_studio_admin() then raise exception 'Admin access required'; end if;
+  if p_user_id = auth.uid() then raise exception 'You cannot deactivate your own admin account'; end if;
+  if exists (select 1 from public.profiles where id = p_user_id and role = 'admin') then
+    raise exception 'Admin accounts cannot be deactivated from this control';
+  end if;
+  update public.profiles set is_active = p_active, updated_at = now() where id = p_user_id;
+  if not found then raise exception 'User not found'; end if;
+  insert into public.admin_audit_logs(actor_id, action, target_user_id, details)
+  values (auth.uid(), case when p_active then 'user_activated' else 'user_deactivated' end, p_user_id, jsonb_build_object('is_active',p_active));
+end;
+$func$;
+revoke all on function public.admin_set_user_active(uuid,boolean) from public;
+grant execute on function public.admin_set_user_active(uuid,boolean) to authenticated;
+
+create or replace function public.admin_save_site_setting(p_key text, p_value text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $func$
+begin
+  if not public.is_studio_admin() then raise exception 'Admin access required'; end if;
+  if p_key not in ('site_name','announcement','maintenance_mode') then raise exception 'Invalid setting key'; end if;
+  if p_key = 'site_name' and length(trim(p_value)) not between 2 and 80 then raise exception 'Site name must be 2 to 80 characters'; end if;
+  if p_key = 'announcement' and length(p_value) > 1000 then raise exception 'Announcement is too long'; end if;
+  if p_key = 'maintenance_mode' and p_value not in ('true','false') then raise exception 'Invalid maintenance value'; end if;
+  insert into public.site_settings(key,value,updated_by,updated_at)
+  values (p_key,to_jsonb(p_value),auth.uid(),now())
+  on conflict (key) do update set value = excluded.value, updated_by = excluded.updated_by, updated_at = now();
+  insert into public.admin_audit_logs(actor_id,action,details)
+  values (auth.uid(),'site_setting_updated',jsonb_build_object('key',p_key,'value',p_value));
+end;
+$func$;
+revoke all on function public.admin_save_site_setting(text,text) from public;
+grant execute on function public.admin_save_site_setting(text,text) to authenticated;
+
+create or replace function public.log_admin_profile_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $func$
+begin
+  if auth.uid() is not null and public.is_studio_admin() then
+    if old.plan is distinct from new.plan or old.credits_balance is distinct from new.credits_balance or old.is_active is distinct from new.is_active then
+      insert into public.admin_audit_logs(actor_id,action,target_user_id,details)
+      values (
+        auth.uid(),
+        'user_profile_updated',
+        new.id,
+        jsonb_build_object(
+          'old_plan',old.plan,'new_plan',new.plan,
+          'old_credits',old.credits_balance,'new_credits',new.credits_balance,
+          'old_is_active',old.is_active,'new_is_active',new.is_active
+        )
+      );
+    end if;
+  end if;
+  return new;
+end;
+$func$;
+drop trigger if exists admin_profile_change_audit on public.profiles;
+create trigger admin_profile_change_audit after update on public.profiles
+for each row execute function public.log_admin_profile_change();
+
+create or replace function public.log_admin_payment_review()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $func$
+begin
+  if old.status is distinct from new.status and auth.uid() is not null and public.is_studio_admin() then
+    insert into public.admin_audit_logs(actor_id,action,target_user_id,details)
+    values (auth.uid(),'payment_' || new.status,new.user_id,jsonb_build_object('payment_id',new.id,'utr',new.utr,'admin_note',new.admin_note));
+  end if;
+  return new;
+end;
+$func$;
+drop trigger if exists admin_payment_review_audit on public.payment_requests;
+create trigger admin_payment_review_audit after update on public.payment_requests
+for each row execute function public.log_admin_payment_review();
+
+
+-- One credit is reserved for each generated browser video.
+-- A failed render returns the same credit exactly once.
+create or replace function public.consume_video_credit()
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $func$
+declare
+  v_reference text := gen_random_uuid()::text;
+  v_balance integer;
+begin
+  if auth.uid() is null then raise exception 'Please log in'; end if;
+  update public.profiles
+  set credits_balance = credits_balance - 1, updated_at = now()
+  where id = auth.uid()
+    and coalesce(is_active,true) = true
+    and credits_balance > 0
+  returning credits_balance into v_balance;
+  if v_balance is null then
+    if exists (select 1 from public.profiles where id = auth.uid() and is_active = false) then
+      raise exception 'Your account is inactive. Contact the administrator.';
+    end if;
+    raise exception 'वीडियो क्रेडिट खत्म हो गए हैं। Admin से क्रेडिट लें।';
+  end if;
+  insert into public.credit_transactions(user_id,amount,kind,reference)
+  values (auth.uid(),-1,'video_use','video:' || v_reference);
+  return v_reference;
+end;
+$func$;
+revoke all on function public.consume_video_credit() from public;
+grant execute on function public.consume_video_credit() to authenticated;
+
+create or replace function public.refund_video_credit(p_reference text)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $func$
+declare
+  v_balance integer;
+begin
+  if auth.uid() is null then raise exception 'Please log in'; end if;
+  if p_reference is null or p_reference !~ '^[0-9a-fA-F-]{36}$' then
+    raise exception 'Invalid video reference';
+  end if;
+  perform 1 from public.profiles where id = auth.uid() for update;
+  if not found then raise exception 'User profile not found'; end if;
+  if not exists (
+    select 1 from public.credit_transactions
+    where user_id = auth.uid()
+      and kind = 'video_use'
+      and reference = 'video:' || p_reference
+  ) then raise exception 'Video credit reservation not found'; end if;
+  if exists (
+    select 1 from public.credit_transactions
+    where user_id = auth.uid()
+      and kind = 'refund'
+      and reference = 'video_refund:' || p_reference
+  ) then raise exception 'This video credit was already refunded'; end if;
+  update public.profiles
+  set credits_balance = credits_balance + 1, updated_at = now()
+  where id = auth.uid()
+  returning credits_balance into v_balance;
+  insert into public.credit_transactions(user_id,amount,kind,reference)
+  values (auth.uid(),1,'refund','video_refund:' || p_reference);
+  return v_balance;
+end;
+$func$;
+revoke all on function public.refund_video_credit(text) from public;
+grant execute on function public.refund_video_credit(text) to authenticated;
