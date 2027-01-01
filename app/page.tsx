@@ -107,7 +107,7 @@ export default function Home() {
       const recorder=new MediaRecorder(outputStream,{mimeType,videoBitsPerSecond:2500000});
       const chunks:BlobPart[]=[];
       recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
-      const sceneDuration=audioElement?Math.max(5000,Math.ceil(audioElement.duration*1000/scenes.length)):5000;
+      const sceneDuration=audioElement?Math.max(1000,Math.ceil(audioElement.duration*1000/scenes.length)):5000;
       const total=sceneDuration*scenes.length;
       const draw=()=>{
         const elapsed=Date.now()-started;const index=Math.min(scenes.length-1,Math.floor(elapsed/sceneDuration));const scene=scenes[index];
