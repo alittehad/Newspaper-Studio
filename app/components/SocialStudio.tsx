@@ -68,6 +68,7 @@ export default function SocialStudio() {
               <button className="social-service-card" onClick={() => setActiveTab("create")}><span className="social-service-symbol">✎</span><b>कैप्शन और हैशटैग</b><small>पोस्ट के लिए टेक्स्ट लिखें, एडिट करें और कॉपी करें।</small><em>सेवा खोलें →</em></button>
               <button className="social-service-card" onClick={() => setActiveTab("accounts")}><span className="social-service-symbol">◎</span><b>सोशल अकाउंट कनेक्शन</b><small>Instagram Professional और Facebook Page कनेक्शन सेटअप।</small><em>सेवा खोलें →</em></button>
               <button className="social-service-card" onClick={() => setActiveTab("business")}><span className="social-service-symbol">▤</span><b>बिजनेस प्रोफाइल</b><small>अपने बिजनेस का नाम, जानकारी और संपर्क विवरण रखें।</small><em>सेवा खोलें →</em></button>
+              <div className="social-service-card upcoming" aria-disabled="true"><span className="social-service-symbol">▶</span><b>YouTube स्टूडियो</b><small>वीडियो अपलोड, चैनल मैनेजमेंट, थंबनेल और शेड्यूलिंग।</small><em>बाद में चालू होगा · अभी बंद</em></div>
             </div>
             <div className="social-coming-soon"><b>आने वाली सेवाएँ</b><span>AI डिजाइन जनरेशन</span><span>पोस्ट शेड्यूलिंग</span><span>इनसाइट्स / एनालिटिक्स</span><span>सीधे पोस्ट प्रकाशित करना</span><small>ये सुविधाएँ अभी चालू नहीं हैं; तैयार होने पर ही उपलब्ध दिखाई जाएँगी।</small></div>
           </div>}
