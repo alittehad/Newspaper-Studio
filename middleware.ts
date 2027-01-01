@@ -26,6 +26,17 @@ export async function middleware(request: NextRequest) {
     destination.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(destination);
   }
+
+  if (protectedPath && user) {
+    const { data: profile } = await supabase.from("profiles").select("is_active").eq("id", user.id).maybeSingle();
+    if (profile?.is_active === false) {
+      const destination = request.nextUrl.clone();
+      destination.pathname = "/account-disabled";
+      destination.search = "";
+      return NextResponse.redirect(destination);
+    }
+  }
+
   if (request.nextUrl.pathname === "/login" && user) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/dashboard";
