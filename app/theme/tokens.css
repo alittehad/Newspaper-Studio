@@ -1,0 +1,36 @@
+/* Shared design tokens. Feature-specific styles belong beside their feature. */
+:root {
+  --zara-brand: #7552c4;
+  --zara-brand-strong: #6240ad;
+  --zara-accent: #e44c83;
+  --zara-text: #172033;
+  --zara-muted: #7b8596;
+  --zara-surface: #ffffff;
+  --zara-page: #f5f6fa;
+  --zara-border: #e7eaf0;
+  --zara-success: #23734a;
+  --zara-warning: #a5671d;
+  --zara-danger: #bd3445;
+  --zara-radius-card: 12px;
+  --zara-radius-control: 8px;
+}
+
+.zara-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 9px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--zara-radius-control);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.zara-button:disabled { cursor: not-allowed; opacity: .55; }
+.zara-button--primary { background: var(--zara-brand); color: white; }
+.zara-button--secondary { background: #f0ecf9; color: var(--zara-brand-strong); }
+.zara-button--ghost { border-color: var(--zara-border); background: white; color: var(--zara-text); }
+.zara-button--danger { background: #fff0f1; color: var(--zara-danger); }
