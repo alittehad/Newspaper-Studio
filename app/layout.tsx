@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "YouTube AI Studio",
-  description: "YouTube channel dashboard for secure uploads and scheduled publishing.",
+  title: "ZARA AI STUDIO",
+  description: "ZARA AI STUDIO — आपका AI क्रिएटर और बिजनेस मार्केटिंग स्टूडियो।",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
