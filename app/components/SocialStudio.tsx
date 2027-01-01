@@ -13,7 +13,7 @@ export default function SocialStudio() {
   const [caption, setCaption] = useState("");
   const [hashtags, setHashtags] = useState("#ZARAiStudio #Business");
   const [notice, setNotice] = useState("");
-  const [activeTab, setActiveTab] = useState("create");
+  const [activeTab, setActiveTab] = useState("dashboard");
 
   const previewText = useMemo(() => caption.trim() || "आपकी पोस्ट का कैप्शन यहाँ दिखाई देगा।", [caption]);
 
@@ -52,12 +52,25 @@ export default function SocialStudio() {
       <div className="social-shell">
         <aside className="social-sidebar">
           <div className="social-side-label">WORKSPACE</div>
+          <button className={activeTab === "dashboard" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("dashboard")}>▦ यूज़र डैशबोर्ड</button>
           <button className={activeTab === "create" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("create")}>✦ पोस्ट बनाएँ</button>
           <button className={activeTab === "accounts" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("accounts")}>◎ अकाउंट कनेक्शन</button>
           <button className={activeTab === "business" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("business")}>▣ बिजनेस प्रोफाइल</button>
           <div className="social-sidebar-note"><b>आपके नियंत्रण में</b><p>कोई पोस्ट अपने-आप प्रकाशित नहीं होगी। पहले प्रीव्यू और आपकी मंजूरी जरूरी होगी।</p></div>
         </aside>
         <section className="social-content">
+          {activeTab === "dashboard" && <div className="social-dashboard">
+            <div className="social-heading"><div><div className="social-eyebrow">USER DASHBOARD</div><h2>आपकी सभी सेवाएँ</h2><p>जिस सेवा का काम करना है, उसका कार्ड चुनें।</p></div><span className="social-status">SERVICE HUB</span></div>
+            <div className="social-service-grid">
+              <button className="social-service-card" onClick={() => { setFormat("post"); setActiveTab("create"); }}><span className="social-service-symbol">▧</span><b>Instagram / Facebook पोस्ट</b><small>फोटो पोस्ट के लिए कैप्शन और प्रीव्यू तैयार करें।</small><em>सेवा खोलें →</em></button>
+              <button className="social-service-card" onClick={() => { setFormat("reel"); setActiveTab("create"); }}><span className="social-service-symbol">▶</span><b>रील क्रिएटर</b><small>रील का विषय, कैप्शन और कवर प्रीव्यू तैयार करें।</small><em>सेवा खोलें →</em></button>
+              <button className="social-service-card" onClick={() => { setFormat("story"); setActiveTab("create"); }}><span className="social-service-symbol">▣</span><b>स्टोरी क्रिएटर</b><small>Instagram और Facebook स्टोरी का ड्राफ्ट बनाएँ।</small><em>सेवा खोलें →</em></button>
+              <button className="social-service-card" onClick={() => setActiveTab("create")}><span className="social-service-symbol">✎</span><b>कैप्शन और हैशटैग</b><small>पोस्ट के लिए टेक्स्ट लिखें, एडिट करें और कॉपी करें।</small><em>सेवा खोलें →</em></button>
+              <button className="social-service-card" onClick={() => setActiveTab("accounts")}><span className="social-service-symbol">◎</span><b>सोशल अकाउंट कनेक्शन</b><small>Instagram Professional और Facebook Page कनेक्शन सेटअप।</small><em>सेवा खोलें →</em></button>
+              <button className="social-service-card" onClick={() => setActiveTab("business")}><span className="social-service-symbol">▤</span><b>बिजनेस प्रोफाइल</b><small>अपने बिजनेस का नाम, जानकारी और संपर्क विवरण रखें।</small><em>सेवा खोलें →</em></button>
+            </div>
+            <div className="social-coming-soon"><b>आने वाली सेवाएँ</b><span>AI डिजाइन जनरेशन</span><span>पोस्ट शेड्यूलिंग</span><span>इनसाइट्स / एनालिटिक्स</span><span>सीधे पोस्ट प्रकाशित करना</span><small>ये सुविधाएँ अभी चालू नहीं हैं; तैयार होने पर ही उपलब्ध दिखाई जाएँगी।</small></div>
+          </div>}
           {activeTab === "create" && <>
             <div className="social-heading"><div><div className="social-eyebrow">CONTENT CREATOR</div><h2>सोशल मीडिया पोस्ट बनाएँ</h2><p>कंटेंट तैयार करें और पोस्ट का प्रीव्यू देखें।</p></div><span className="social-status">DRAFT MODE</span></div>
             <div className="social-card">
