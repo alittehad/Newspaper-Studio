@@ -11,6 +11,7 @@ export default function AuthGate() {
   const [password, setPassword] = useState("");
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [mode, setMode] = useState<"login" | "signup">("login");
+  const [recovery, setRecovery] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -36,8 +37,9 @@ export default function AuthGate() {
         }
       });
 
-      const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+      const { data: listener } = client.auth.onAuthStateChange((event, session) => {
         if (!alive) return;
+        if (event === "PASSWORD_RECOVERY") setRecovery(true);
         setUserEmail(session?.user.email ?? null);
         setLoading(false);
       });
@@ -62,6 +64,14 @@ export default function AuthGate() {
     setBusy(true);
     setMessage("");
     try {
+      if (recovery) {
+        const { error } = await supabase.auth.updateUser({ password });
+        if (error) throw error;
+        setRecovery(false);
+        setPassword("");
+        setMessage("पासवर्ड सफलतापूर्वक बदल गया।");
+        return;
+      }
       const result = mode === "login"
         ? await supabase.auth.signInWithPassword({ email: email.trim(), password })
         : await supabase.auth.signUp({ email: email.trim(), password });
@@ -106,20 +116,20 @@ export default function AuthGate() {
 
   if (loading) return <main className="zara-auth-page"><div className="zara-auth-card">ZARA AI STUDIO लोड हो रहा है…</div></main>;
 
-  if (!userEmail) return (
+  if (!userEmail || recovery) return (
     <main className="zara-auth-page">
       <form className="zara-auth-card" onSubmit={submit}>
         <div className="zara-auth-mark">Z</div>
         <div className="social-eyebrow">ZARA AI STUDIO</div>
-        <h1>{mode === "login" ? "अपने अकाउंट में लॉगिन करें" : "नया अकाउंट बनाएँ"}</h1>
-        <p>Instagram और Facebook वर्कस्पेस खोलने के लिए ईमेल से लॉगिन करें।</p>
-        <label>ईमेल<input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" /></label>
-        <label>पासवर्ड<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={event => setPassword(event.target.value)} placeholder="कम-से-कम 6 अक्षर" /></label>
-        <button className="social-primary" disabled={busy || !supabase}>{busy ? "कृपया प्रतीक्षा करें…" : mode === "login" ? "लॉगिन करें" : "रजिस्ट्रेशन करें"}</button>
-        {mode === "login" && <button type="button" className="zara-auth-switch" onClick={resetPassword} disabled={busy || !supabase}>पासवर्ड भूल गए? ईमेल पर रीसेट लिंक भेजें</button>}
-        <button type="button" className="zara-auth-switch" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); }}>
+        <h1>{recovery ? "नया पासवर्ड सेट करें" : mode === "login" ? "अपने अकाउंट में लॉगिन करें" : "नया अकाउंट बनाएँ"}</h1>
+        <p>{recovery ? "अपने अकाउंट के लिए नया पासवर्ड बनाएँ।" : "Instagram और Facebook वर्कस्पेस खोलने के लिए ईमेल से लॉगिन करें।"}</p>
+        {!recovery && <label>ईमेल<input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" /></label>}
+        <label>{recovery ? "नया पासवर्ड" : "पासवर्ड"}<input type="password" autoComplete={recovery || mode === "signup" ? "new-password" : "current-password"} minLength={6} required value={password} onChange={event => setPassword(event.target.value)} placeholder="कम-से-कम 6 अक्षर" /></label>
+        <button className="social-primary" disabled={busy || !supabase}>{busy ? "कृपया प्रतीक्षा करें…" : recovery ? "नया पासवर्ड सेव करें" : mode === "login" ? "लॉगिन करें" : "रजिस्ट्रेशन करें"}</button>
+        {!recovery && mode === "login" && <button type="button" className="zara-auth-switch" onClick={resetPassword} disabled={busy || !supabase}>पासवर्ड भूल गए? ईमेल पर रीसेट लिंक भेजें</button>}
+        {!recovery && <button type="button" className="zara-auth-switch" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); }}>
           {mode === "login" ? "नया अकाउंट बनाना है? रजिस्ट्रेशन करें" : "पहले से अकाउंट है? लॉगिन करें"}
-        </button>
+        </button>}
         {message && <div className="social-notice" role="status">{message}</div>}
         <small>आपका पासवर्ड इस ऐप में सेव नहीं किया जाता; लॉगिन Supabase Auth से होता है।</small>
       </form>
