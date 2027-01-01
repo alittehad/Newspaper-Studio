@@ -78,6 +78,24 @@ export default function AuthGate() {
     }
   }
 
+  async function resetPassword() {
+    if (!supabase || !email.trim()) {
+      setMessage("पहले अपना ईमेल लिखें।");
+      return;
+    }
+    setBusy(true);
+    setMessage("");
+    try {
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+      if (error) throw error;
+      setMessage("पासवर्ड रीसेट लिंक आपके ईमेल पर भेज दिया गया है।");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "रीसेट ईमेल नहीं भेजा जा सका।");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function signOut() {
     if (!supabase) return;
     setBusy(true);
@@ -98,6 +116,7 @@ export default function AuthGate() {
         <label>ईमेल<input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" /></label>
         <label>पासवर्ड<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={event => setPassword(event.target.value)} placeholder="कम-से-कम 6 अक्षर" /></label>
         <button className="social-primary" disabled={busy || !supabase}>{busy ? "कृपया प्रतीक्षा करें…" : mode === "login" ? "लॉगिन करें" : "रजिस्ट्रेशन करें"}</button>
+        {mode === "login" && <button type="button" className="zara-auth-switch" onClick={resetPassword} disabled={busy || !supabase}>पासवर्ड भूल गए? ईमेल पर रीसेट लिंक भेजें</button>}
         <button type="button" className="zara-auth-switch" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); }}>
           {mode === "login" ? "नया अकाउंट बनाना है? रजिस्ट्रेशन करें" : "पहले से अकाउंट है? लॉगिन करें"}
         </button>
