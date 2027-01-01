@@ -28,6 +28,14 @@ export default function NewspaperEditor() {
   }, []);
 
   useEffect(() => {
+    const styleId = "zara-newspaper-print-size";
+    let style = document.getElementById(styleId) as HTMLStyleElement | null;
+    if (!style) { style = document.createElement("style"); style.id = styleId; document.head.appendChild(style); }
+    const sizes: Record<string, string> = { A3: "A3 portrait", A4: "A4 portrait", Tabloid: "11in 17in", Berliner: "315mm 470mm" };
+    style.textContent = "@media print { @page { size: " + (sizes[edition.size] || "A3 portrait") + "; margin: 10mm; } }";
+  }, [edition.size]);
+
+  useEffect(() => {
     const timer = window.setTimeout(() => {
       try { localStorage.setItem("zara-newspaper-edition-v1", JSON.stringify(edition)); setSaved(true); }
       catch { setSaved(false); }
