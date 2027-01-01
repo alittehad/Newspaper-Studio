@@ -91,3 +91,33 @@ grant execute on function public.consume_video_credit() to authenticated;
 
 -- After creating your own account, promote only your account to admin:
 -- update public.profiles set role = 'admin' where id = (select id from auth.users where email = 'YOUR_ADMIN_EMAIL');
+
+
+-- Publicly readable UPI QR image; only studio admins can upload, replace or delete it.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('zara-payment-qr', 'zara-payment-qr', true, 5242880, array['image/png','image/jpeg','image/webp'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Public can view ZARA payment QR" on storage.objects;
+create policy "Public can view ZARA payment QR"
+on storage.objects for select
+using (bucket_id = 'zara-payment-qr');
+
+drop policy if exists "Admins upload ZARA payment QR" on storage.objects;
+create policy "Admins upload ZARA payment QR"
+on storage.objects for insert to authenticated
+with check (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
+
+drop policy if exists "Admins update ZARA payment QR" on storage.objects;
+create policy "Admins update ZARA payment QR"
+on storage.objects for update to authenticated
+using (bucket_id = 'zara-payment-qr' and public.is_studio_admin())
+with check (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
+
+drop policy if exists "Admins delete ZARA payment QR" on storage.objects;
+create policy "Admins delete ZARA payment QR"
+on storage.objects for delete to authenticated
+using (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
