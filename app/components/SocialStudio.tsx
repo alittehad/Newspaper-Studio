@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import BusinessProfile from "./BusinessProfile";
 
 type Platform = "instagram" | "facebook";
 type Format = "post" | "story" | "reel";
@@ -126,13 +127,7 @@ export default function SocialStudio() {
             <div className="social-account-row"><span className="social-account-logo face">f</span><div><b>Facebook Page</b><small>Page access और Meta permissions आवश्यक हैं।</small></div><span className="social-status pending">सेटअप बाकी</span></div>
             <div className="social-setup-box"><b>कनेक्शन चालू करने के लिए</b><p>Vercel में Meta App ID, Meta App Secret और सही OAuth callback URL सेट करना होगा। Meta Developer App की permissions/review भी लागू हो सकती हैं। ये सेटिंग पूरी होने के बाद ही असली Connect बटन चालू होगा।</p><a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers खोलें ↗</a></div>
           </div>}
-          {activeTab === "business" && <div className="social-card">
-            <div className="social-heading"><div><div className="social-eyebrow">BUSINESS PROFILE</div><h2>बिजनेस प्रोफाइल</h2><p>अगले चरण में इस जानकारी से रोज़ का अलग-अलग कंटेंट तैयार होगा।</p></div></div>
-            <label className="social-field">बिजनेस का नाम<input value={business} onChange={e=>setBusiness(e.target.value)} placeholder="बिजनेस का नाम"/></label>
-            <label className="social-field">आप क्या काम करते हैं?<textarea rows={3} placeholder="अपने प्रोडक्ट, सेवाएँ और खासियत लिखें।"/></label>
-            <label className="social-field">पता और संपर्क<input placeholder="पता / फोन / WhatsApp"/></label>
-            <div className="social-not-ready">यह प्रोफाइल अभी इस ब्राउज़र में अस्थायी है। स्थायी सेव करने के लिए यूज़र लॉगिन और डेटाबेस जोड़ना बाकी है।</div>
-          </div>}
+          {activeTab === "business" && <BusinessProfile />}
         </section>
       </div>
       <footer className="social-footer">ZARA AI STUDIO · Instagram + Facebook workspace · अभी ड्राफ्ट और प्रीव्यू उपलब्ध हैं</footer>
