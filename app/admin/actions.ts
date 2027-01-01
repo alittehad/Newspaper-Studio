@@ -36,6 +36,30 @@ export async function adjustUserCredits(userId: string, amount: number, reason: 
   }
 }
 
+export async function setUserActive(userId: string, active: boolean) {
+  try {
+    const supabase = await adminClient();
+    const { error } = await supabase.rpc("admin_set_user_active", { p_user_id: userId, p_active: active });
+    if (error) throw error;
+    revalidatePath("/admin");
+    return { ok: true, message: active ? "यूजर अकाउंट सक्रिय कर दिया गया।" : "यूजर अकाउंट निष्क्रिय कर दिया गया।" };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "यूजर स्थिति अपडेट नहीं हुई।" };
+  }
+}
+
+export async function saveSiteSetting(key: string, value: string) {
+  try {
+    const supabase = await adminClient();
+    const { error } = await supabase.rpc("admin_save_site_setting", { p_key: key, p_value: value });
+    if (error) throw error;
+    revalidatePath("/admin");
+    return { ok: true, message: "वेबसाइट सेटिंग सेव हो गई।" };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "सेटिंग सेव नहीं हुई।" };
+  }
+}
+
 export async function reviewPayment(paymentId: string, approve: boolean, note: string) {
   try {
     const supabase = await adminClient();
