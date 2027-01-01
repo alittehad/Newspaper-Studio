@@ -113,7 +113,7 @@ export default function PosterScheduler() {
       const { error: uploadError } = await supabase.storage.from("poster-assets").upload(path, file, { contentType: file.type, upsert: false });
       if (uploadError) throw uploadError;
       const { data: publicData } = supabase.storage.from("poster-assets").getPublicUrl(path);
-      const fullCaption = [caption.trim(), hashtags.trim()].filter(Boolean).join("\n\n");
+      const fullCaption = [title.trim(), caption.trim(), hashtags.trim()].filter(Boolean).join("\n\n");
       const scheduledAt = new Date(date + "T" + time).toISOString();
       const rows = channels.map(platform => ({
         user_id: authData.user.id, account_id: account.id, platform,
