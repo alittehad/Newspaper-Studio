@@ -45,7 +45,7 @@ export default function LiveNewsStudioPage() {
   const [tolerance, setTolerance] = useState(75);
   const [softness, setSoftness] = useState(35);
   const [headline, setHeadline] = useState("बड़ी खबर");
-  const [ticker, setTicker] = useState("ZARA NEWS पर आपका स्वागत है");
+  const [ticker, setTicker] = useState("ZARA NEWS STUDIO पर आपका स्वागत है");
   const [reporter, setReporter] = useState("LIVE REPORT");
   const [backgroundName, setBackgroundName] = useState("डिफॉल्ट न्यूज़रूम");
   const [error, setError] = useState("");
@@ -150,7 +150,7 @@ export default function LiveNewsStudioPage() {
       ctx.fillStyle = "rgba(14,45,77,.65)"; ctx.fillRect(width * .05, height * .08, width * .9, height * .72);
       ctx.strokeStyle = "#d6a83e"; ctx.lineWidth = 5; ctx.strokeRect(width * .05, height * .08, width * .9, height * .72);
       ctx.fillStyle = "#fff"; ctx.font = "bold 42px Arial"; ctx.textAlign = "center";
-      ctx.fillText("ZARA NEWS", width / 2, height * .25);
+      ctx.fillText("ZARA NEWS STUDIO", width / 2, height * .25);
       ctx.font = "24px Arial"; ctx.fillStyle = "#f5c45d"; ctx.fillText("LIVE NEWS ROOM", width / 2, height * .34);
       ctx.textAlign = "left";
     }
