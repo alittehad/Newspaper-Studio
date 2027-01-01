@@ -459,3 +459,9 @@ end;
 $func$;
 revoke all on function public.refund_video_credit(text) from public;
 grant execute on function public.refund_video_credit(text) to authenticated;
+
+-- Publicly readable display settings are limited to non-secret site content.
+drop policy if exists "Public read display settings" on public.site_settings;
+create policy "Public read display settings" on public.site_settings
+for select to anon, authenticated
+using (key in ('site_name','announcement','maintenance_mode'));
