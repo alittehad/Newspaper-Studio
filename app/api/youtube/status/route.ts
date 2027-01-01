@@ -11,7 +11,13 @@ export async function GET(request: NextRequest) {
   const value = request.cookies.get("youtube_session")?.value;
   if (!value) return NextResponse.json({ connected: false });
   try {
-    const tokens = await freshAccessToken(openTokens(value));
+    const storedTokens = openTokens(value);
+    if (storedTokens.user_id !== user.id) {
+      const response = NextResponse.json({ connected: false, error: "यह YouTube कनेक्शन दूसरे अकाउंट का है। कृपया अपना चैनल दोबारा जोड़ें।" }, { status: 403 });
+      response.cookies.delete("youtube_session");
+      return response;
+    }
+    const tokens = await freshAccessToken(storedTokens);
     const channelResponse = await fetch("https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true", {
       headers: { Authorization: `Bearer ${tokens.access_token}` }, cache: "no-store",
     });
