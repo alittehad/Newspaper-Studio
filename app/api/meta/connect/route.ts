@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   const appId = process.env.META_APP_ID;
   const redirectUri = process.env.META_REDIRECT_URI;
-  if (!appId || !redirectUri) {
+  if (!appId || !process.env.META_APP_SECRET || !redirectUri) {
     return NextResponse.json({ error: "Meta App ID और META_REDIRECT_URI सेटअप बाकी है।" }, { status: 503 });
   }
 
