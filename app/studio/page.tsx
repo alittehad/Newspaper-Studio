@@ -81,8 +81,8 @@ export default function Home() {
       "इसका आम लोगों और स्थानीय क्षेत्र पर क्या प्रभाव पड़ सकता है?",
       "अधिक जानकारी और पुष्टि के लिए जुड़े रहें।"
     ];
-    const headings=["आज की बड़ी खबर","मुख्य जानकारी","जरूरी तथ्य","जनता पर असर","ZARA NEWS UPDATE"];
-    const scenes=sceneBodies.map((body,index)=>({heading:headings[index]||"ZARA NEWS UPDATE",body}));
+    const headings=["आज की बड़ी खबर","मुख्य जानकारी","जरूरी तथ्य","जनता पर असर","ZARA NEWS STUDIO UPDATE"];
+    const scenes=sceneBodies.map((body,index)=>({heading:headings[index]||"ZARA NEWS STUDIO UPDATE",body}));
     let stream:MediaStream|null=null;let audioContext:AudioContext|null=null;let audioUrl:string|undefined;
     let audioElement:HTMLAudioElement|null=null;
     let reservedCreditReference:string|null=null;
@@ -118,12 +118,12 @@ export default function Home() {
       const draw=()=>{
         const elapsed=Date.now()-started;const index=Math.min(scenes.length-1,Math.floor(elapsed/sceneDuration));const scene=scenes[index];
         const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#101827");g.addColorStop(1,"#7f1d2d");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);
-        ctx.fillStyle="#dc263d";ctx.fillRect(0,0,1280,92);ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.fillText("ZARA NEWS",54,62);
+        ctx.fillStyle="#dc263d";ctx.fillRect(0,0,1280,92);ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.fillText("ZARA NEWS STUDIO",54,62);
         ctx.fillStyle="#facc15";ctx.fillRect(55,145,14,420);ctx.fillStyle="#fff";ctx.font="bold 68px Arial";ctx.fillText(scene.heading,100,245);
         ctx.font="bold 48px Arial";const words=scene.body.split(/\s+/);const lines:string[]=[];let line="";
         for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1050&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);
         lines.slice(0,4).forEach((value,index)=>ctx.fillText(value,100,345+index*68));
-        ctx.fillStyle="#facc15";ctx.fillRect(0,650,1280,70);ctx.fillStyle="#111827";ctx.font="bold 30px Arial";ctx.fillText("खबर की पुष्टि करें • ZARA NEWS",48,696);
+        ctx.fillStyle="#facc15";ctx.fillRect(0,650,1280,70);ctx.fillStyle="#111827";ctx.font="bold 30px Arial";ctx.fillText("खबर की पुष्टि करें • ZARA NEWS STUDIO",48,696);
         if(elapsed<total)requestAnimationFrame(draw);
       };
       const started=Date.now();draw();
