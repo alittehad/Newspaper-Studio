@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import VideoTrimmer from "./components/VideoTrimmer";
 type Channel = { id: string; title: string; thumbnail?: string; subscribers?: string; views?: string; videos?: string };
 type ChannelState = { connected: boolean; channel?: Channel | null; error?: string };
@@ -114,7 +115,7 @@ export default function Home() {
         const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#101827");g.addColorStop(1,"#7f1d2d");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);
         ctx.fillStyle="#dc263d";ctx.fillRect(0,0,1280,92);ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.fillText("ZARA NEWS",54,62);
         ctx.fillStyle="#facc15";ctx.fillRect(55,145,14,420);ctx.fillStyle="#fff";ctx.font="bold 68px Arial";ctx.fillText(scene.heading,100,245);
-        ctx.font="bold 48px Arial";const words=scene.body.split(/\\s+/);let lines:string[]=[];let line="";
+        ctx.font="bold 48px Arial";const words=scene.body.split(/\\s+/);const lines:string[]=[];let line="";
         for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1050&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);
         lines.slice(0,4).forEach((value,index)=>ctx.fillText(value,100,345+index*68));
         ctx.fillStyle="#facc15";ctx.fillRect(0,650,1280,70);ctx.fillStyle="#111827";ctx.font="bold 30px Arial";ctx.fillText("खबर की पुष्टि करें • ZARA NEWS",48,696);
@@ -146,7 +147,7 @@ export default function Home() {
       if(audioUrl)URL.revokeObjectURL(audioUrl);
     }
   }
-  function drawThumbnail(){const canvas=canvasRef.current;if(!canvas){return;}const ctx=canvas.getContext("2d");if(!ctx)return;const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#111827");g.addColorStop(1,"#8f1728");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);ctx.fillStyle="#e11d36";ctx.fillRect(0,0,1280,100);ctx.fillStyle="#fff";ctx.font="bold 48px Arial";ctx.fillText("NEWS UPDATE",60,66);ctx.fillStyle="#facc15";ctx.fillRect(60,145,18,420);ctx.fillStyle="#fff";ctx.font="bold 76px Arial";const words=(thumbHeadline.trim()||"आज की बड़ी खबर").split(/\s+/);let lines=[],line="";for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1080&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.slice(0,3).forEach((v,i)=>ctx.fillText(v,105,260+i*105));ctx.fillStyle="#facc15";ctx.font="bold 38px Arial";ctx.fillText(thumbSubline.slice(0,55),105,625);}
+  function drawThumbnail(){const canvas=canvasRef.current;if(!canvas){return;}const ctx=canvas.getContext("2d");if(!ctx)return;const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#111827");g.addColorStop(1,"#8f1728");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);ctx.fillStyle="#e11d36";ctx.fillRect(0,0,1280,100);ctx.fillStyle="#fff";ctx.font="bold 48px Arial";ctx.fillText("NEWS UPDATE",60,66);ctx.fillStyle="#facc15";ctx.fillRect(60,145,18,420);ctx.fillStyle="#fff";ctx.font="bold 76px Arial";const words=(thumbHeadline.trim()||"आज की बड़ी खबर").split(/\s+/);const lines:string[]=[];let line="";for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1080&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.slice(0,3).forEach((v,i)=>ctx.fillText(v,105,260+i*105));ctx.fillStyle="#facc15";ctx.font="bold 38px Arial";ctx.fillText(thumbSubline.slice(0,55),105,625);}
   function downloadThumbnail(){drawThumbnail();const canvas=canvasRef.current;if(!canvas)return;const a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download="youtube-thumbnail.png";a.click();}
   async function publishVideo(e:React.FormEvent<HTMLFormElement>){e.preventDefault();if(!video){setError("पहले वीडियो फाइल चुनें।");return;}if(!channel.connected){setError("पहले अपना YouTube चैनल कनेक्ट करें।");return;}if(scheduleAt&&new Date(scheduleAt).getTime()<Date.now()+2*60_000){setError("शेड्यूल समय कम-से-कम 2 मिनट भविष्य में होना चाहिए।");return;}setUploading(true);setError("");setMessage("");setProgress(0);try{
     const sr=await fetch("/api/youtube/upload-session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,tags:tags.split(",").map(x=>x.trim()).filter(Boolean),privacyStatus:privacy,publishAt:scheduleAt?new Date(scheduleAt).toISOString():undefined,mimeType:video.type||"video/mp4",fileSize:video.size})});
@@ -156,7 +157,7 @@ export default function Home() {
   }catch(err){setError(err instanceof Error?err.message:"वीडियो अपलोड नहीं हो पाया।");}finally{setUploading(false);}}
   async function disconnect(){await fetch("/api/youtube/disconnect",{method:"POST"});setChannel({connected:false});setMessage("YouTube चैनल इस ब्राउज़र से डिस्कनेक्ट हो गया।");}
   return <main className="yt-app">
-    <header className="yt-topbar"><a className="yt-brand" href="/"><span className="yt-brand-icon">▶</span><span>YouTube <b>AI Studio</b></span></a><div className="yt-top-right"><span className="yt-free-label">FREE-TIER FIRST</span><a href="https://studio.youtube.com/" target="_blank" rel="noreferrer">YouTube Studio ↗</a></div></header>
+    <header className="yt-topbar"><Link className="yt-brand" href="/"><span className="yt-brand-icon">▶</span><span>YouTube <b>AI Studio</b></span></Link><div className="yt-top-right"><span className="yt-free-label">FREE-TIER FIRST</span><a href="https://studio.youtube.com/" target="_blank" rel="noreferrer">YouTube Studio ↗</a></div></header>
     <section className="yt-hero"><div className="yt-eyebrow">YOUR CHANNEL, ONE SMART WORKSPACE</div><h1>YouTube का काम, <span>एक ही जगह।</span></h1><p>वीडियो अपलोड करें, जानकारी तैयार करें और अभी या तय समय पर प्रकाशित करें।</p><div className="yt-hero-pills"><span>● चैनल कनेक्शन</span><span>● वीडियो अपलोड</span><span>● शेड्यूलिंग</span></div></section>
     <section className="yt-layout">
       <aside className="yt-sidebar"><div className="yt-side-title">WORKSPACE</div><a className="yt-nav-item active" href="#overview">▦ <span>डैशबोर्ड</span></a><a className="yt-nav-item" href="#upload">↑ <span>वीडियो अपलोड</span></a><a className="yt-nav-item" href="#workflow">✦ <span>AI वीडियो वर्कफ़्लो</span></a><a className="yt-nav-item" href="#settings">⚙ <span>कनेक्शन सेटिंग</span></a><div className="yt-sidebar-note"><b>आगे का रोडमैप</b><p>AI स्क्रिप्ट जनरेटर, थंबनेल मेकर और बेसिक वीडियो ट्रिमर उपलब्ध हैं।</p></div></aside>
