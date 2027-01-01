@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
+import { createWorker } from "tesseract.js";
 
 type Channel = "instagram" | "facebook";
 type MetaAccount = { id: string; page_id: string; page_name: string; instagram_user_id: string | null; instagram_username: string | null };
@@ -12,7 +13,7 @@ function captionDraft(topic: string, pageName: string) {
   return {
     title: clean.length > 70 ? clean.slice(0, 67).trimEnd() + "..." : clean,
     caption: (pageName ? pageName + " की ओर से: " : "") + clean + "\n\nअधिक जानकारी के लिए हमसे संपर्क करें।",
-    hashtags: "#ZARAAIStudio #India #SocialMedia",
+    hashtags: "#ZARAAIStudio " + [...new Set((clean.match(/[\\p{L}\\p{N}]+/gu) || []).filter(word => word.length > 2))].slice(0, 5).map(word => "#" + word.replace(/[^\\p{L}\\p{N}]/gu, "")).join(" "),
   };
 }
 
@@ -31,7 +32,7 @@ export default function PosterScheduler() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);\n  const [reading, setReading] = useState(false);
 
   async function refresh() {
     const supabase = createSupabaseBrowserClient();
@@ -59,6 +60,29 @@ export default function PosterScheduler() {
     const draft = captionDraft(topic, business);
     setTitle(draft.title); setCaption(draft.caption); setHashtags(draft.hashtags);
     setNotice("कैप्शन का मुफ्त ड्राफ्ट तैयार है। यह अभी नियम-आधारित सुझाव है, AI vision नहीं; पोस्ट करने से पहले जाँचें।");
+  }
+
+  async function readPosterText() {
+    if (!file) { setNotice("पहले पोस्टर अपलोड करें।"); return; }
+    setReading(true);
+    let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
+    try {
+      worker = await createWorker("hin+eng");
+      const result = await worker.recognize(file);
+      const extracted = result.data.text.trim();
+      if (!extracted) throw new Error("पोस्टर से पढ़ने योग्य टेक्स्ट नहीं मिला।");
+      setTopic(extracted);
+      const draft = captionDraft(extracted, business);
+      setTitle(draft.title);
+      setCaption(draft.caption);
+      setHashtags(draft.hashtags);
+      setNotice("पोस्टर से हिंदी/English टेक्स्ट पढ़कर Title, Caption और hashtags का ड्राफ्ट बना दिया। यह मुफ्त OCR + नियम-आधारित ड्राफ्ट है, ChatGPT जैसा AI नहीं; प्रकाशित करने से पहले जाँचें।");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "पोस्टर का टेक्स्ट नहीं पढ़ा जा सका।");
+    } finally {
+      if (worker) await worker.terminate();
+      setReading(false);
+    }
   }
 
   function handleFile(next: File | null) {
@@ -127,7 +151,7 @@ export default function PosterScheduler() {
       <div className="social-card">
         <div className="social-card-title"><span className="social-icon">02</span><div><h3>पोस्टर और पोस्ट की जानकारी</h3><p>हर तारीख के लिए अलग पोस्टर और विवरण भरें।</p></div></div>
         <label className="social-field">पोस्टर अपलोड करें<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => handleFile(event.target.files?.[0] || null)} /></label>
-        {preview && <img className="poster-upload-preview" src={preview} alt="पोस्टर प्रीव्यू" />}
+        {preview && <><img className="poster-upload-preview" src={preview} alt="पोस्टर प्रीव्यू" /><button className="social-secondary" type="button" disabled={reading} onClick={() => void readPosterText()}>{reading ? "पोस्टर पढ़ रहा है..." : "✦ पोस्टर से टेक्स्ट पढ़कर Title / Caption / Tags बनाएँ (मुफ्त)"}</button></>}
         <label className="social-field">बिजनेस / पेज का नाम<input value={business} onChange={event => setBusiness(event.target.value)} placeholder="आपकी संस्था या पेज का नाम" /></label>
         <label className="social-field">पोस्टर का विषय / उसमें लिखी मुख्य जानकारी<textarea value={topic} onChange={event => setTopic(event.target.value)} rows={3} placeholder="पोस्टर में क्या लिखा है? मुख्य जानकारी यहाँ लिखें।" /></label>
         <button className="social-secondary" type="button" onClick={generateText}>✦ Title, Caption और Hashtags का मुफ्त ड्राफ्ट</button>
