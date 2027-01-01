@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import Link from "next/link";
 
 type Platform = "instagram" | "facebook";
 type Format = "post" | "story" | "reel";
@@ -54,7 +55,7 @@ export default function SocialStudio() {
   return (
     <main className="social-app">
       <header className="social-topbar">
-        <a className="social-brand" href="/"><span className="social-brand-mark">Z</span><span>ZARA <b>AI STUDIO</b></span></a>
+        <Link className="social-brand" href="/"><span className="social-brand-mark">Z</span><span>ZARA <b>AI STUDIO</b></span></Link>
         <span className="social-free">FREE-TIER FIRST</span>
       </header>
       <section className="social-hero">
