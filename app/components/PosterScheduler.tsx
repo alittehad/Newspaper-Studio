@@ -32,7 +32,8 @@ export default function PosterScheduler() {
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);\n  const [reading, setReading] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [reading, setReading] = useState(false);
 
   async function refresh() {
     const supabase = createSupabaseBrowserClient();
