@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-type KeyMode = "chroma" | "plain";
+type KeyMode = "chroma" | "plain" | "ai";
+declare global { interface Window { SelfieSegmentation?: new (config: { locateFile: (file: string) => string }) => any; } }
 const presets = [
   { name: "हरा", value: "#00ff00" },
   { name: "नीला", value: "#0000ff" },
@@ -20,9 +21,14 @@ export default function LiveNewsStudioPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const outputStreamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
+  const segmentationRef = useRef<any>(null);
+  const maskRef = useRef<HTMLImageElement | HTMLCanvasElement | null>(null);
+  const sendingRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
   const frameRef = useRef<number>(0);
   const [cameraOn, setCameraOn] = useState(false);
+  const [aiReady, setAiReady] = useState(false);
+  const [aiLoading, setAiLoading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [mode, setMode] = useState<KeyMode>("chroma");
   const [keyColor, setKeyColor] = useState("#00ff00");
@@ -37,6 +43,35 @@ export default function LiveNewsStudioPage() {
   const [backgroundUrl, setBackgroundUrl] = useState("");
   const [cameraList, setCameraList] = useState<MediaDeviceInfo[]>([]);
   const [deviceId, setDeviceId] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setAiLoading(true);
+    const init = async () => {
+      try {
+        if (!window.SelfieSegmentation) {
+          await new Promise<void>((resolve, reject) => {
+            const existing = document.querySelector<HTMLScriptElement>('script[data-selfie-segmentation="true"]');
+            if (existing) { existing.addEventListener("load", () => resolve(), { once: true }); existing.addEventListener("error", () => reject(new Error("AI मॉडल लोड नहीं हुआ")), { once: true }); return; }
+            const script = document.createElement("script");
+            script.src = "https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js";
+            script.async = true; script.dataset.selfieSegmentation = "true";
+            script.onload = () => resolve(); script.onerror = () => reject(new Error("AI मॉडल डाउनलोड नहीं हुआ"));
+            document.head.appendChild(script);
+          });
+        }
+        if (cancelled || !window.SelfieSegmentation) return;
+        const segmenter = new window.SelfieSegmentation({ locateFile: (file: string) => `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/${file}` });
+        segmenter.setOptions({ modelSelection: 1, selfieMode: false });
+        segmenter.onResults((results: { segmentationMask?: HTMLCanvasElement | HTMLImageElement }) => { if (results.segmentationMask) maskRef.current = results.segmentationMask; });
+        segmentationRef.current = segmenter;
+        setAiReady(true);
+      } catch (e) { if (!cancelled) setError(e instanceof Error ? e.message : "AI Background Removal उपलब्ध नहीं है।"); }
+      finally { if (!cancelled) setAiLoading(false); }
+    };
+    void init();
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -125,6 +160,10 @@ export default function LiveNewsStudioPage() {
             data[i + 3] = Math.round(data[i + 3] * edge);
           }
           tctx.putImageData(frame, 0, 0);
+        } else if (mode === "ai" && maskRef.current) {
+          tctx.globalCompositeOperation = "destination-in";
+          tctx.drawImage(maskRef.current, 0, 0, width, height);
+          tctx.globalCompositeOperation = "source-over";
         }
         ctx.drawImage(temp, 0, 0);
       }
@@ -136,6 +175,10 @@ export default function LiveNewsStudioPage() {
     ctx.fillStyle = "#f4c34f"; ctx.textAlign = "left"; ctx.font = "bold 30px Arial"; ctx.fillText(headline.slice(0, 50), 205, height - 72);
     ctx.fillStyle = "#e6edf7"; ctx.font = "22px Arial"; ctx.fillText(ticker.slice(0, 105), 28, height - 25);
     ctx.textAlign = "right"; ctx.fillStyle = "#ff4545"; ctx.font = "bold 20px Arial"; ctx.fillText("● LIVE", width - 25, 38);
+    if (mode === "ai" && segmentationRef.current && video.readyState >= 2 && !sendingRef.current) {
+      sendingRef.current = true;
+      void segmentationRef.current.send({ image: video }).catch((e: unknown) => setError(e instanceof Error ? e.message : "AI segmentation error")).finally(() => { sendingRef.current = false; });
+    }
     frameRef.current = requestAnimationFrame(drawFrame);
   }
 
@@ -200,7 +243,7 @@ export default function LiveNewsStudioPage() {
           {!cameraOn ? <button style={btn} onClick={startCamera}>कैमरा चालू करें</button> : <button style={{ ...btn, background: "#b83b48", color: "#fff" }} onClick={stopCamera}>कैमरा बंद करें</button>}
           {!recording ? <button style={{ ...btn, background: "#d43c49", color: "#fff" }} onClick={startRecording} disabled={!cameraOn}>● रिकॉर्ड शुरू</button> : <button style={{ ...btn, background: "#7c2730", color: "#fff" }} onClick={stopRecording}>रिकॉर्डिंग रोकें और डाउनलोड</button>}
         </div>
-        <p style={{ color: "#8fa2bd", fontSize: 12, lineHeight: 1.5 }}>यह अभी वेबसाइट के अंदर लाइव प्रीव्यू और रिकॉर्डिंग करता है। YouTube/Facebook पर सार्वजनिक लाइव प्रसारण इस स्क्रीन से अभी कनेक्ट नहीं है।</p>
+        <p style={{ color: "#8fa2bd", fontSize: 12, lineHeight: 1.5 }}>यह वेबसाइट के अंदर लाइव प्रीव्यू और रिकॉर्डिंग करता है। YouTube/Facebook पर प्रसारण के लिए अभी OBS Studio जैसे मुफ्त RTMP ब्रिज की जरूरत है; वेबसाइट से सीधे स्ट्रीम की सुविधा अभी सक्रिय नहीं है।</p>
       </section>
       <aside style={{ display: "grid", gap: 14, alignContent: "start" }}>
         <section style={panel}>
@@ -212,7 +255,8 @@ export default function LiveNewsStudioPage() {
         <section style={panel}>
           <h2 style={{ fontSize: 18, marginTop: 0 }}>बैकग्राउंड हटाएँ</h2>
           <label style={label}>बैकग्राउंड मोड</label>
-          <select value={mode} onChange={(e) => setMode(e.target.value as KeyMode)} style={field}><option value="chroma">रंग वाली Green/Blue/Red Screen</option><option value="plain">बिना Chroma Key (कैमरा सामान्य)</option></select>
+          <select value={mode} onChange={(e) => setMode(e.target.value as KeyMode)} style={field}><option value="chroma">रंग वाली Green/Blue/Red Screen</option><option value="ai" disabled={!aiReady}>AI Background Removal {aiLoading ? "(लोड हो रहा है…)" : aiReady ? "(तैयार)" : "(उपलब्ध नहीं)"}</option><option value="plain">बिना हटाए सामान्य कैमरा</option></select>
+          {mode === "ai" && <p style={{ color: aiReady ? "#a9e7bd" : "#f4c45d", fontSize: 12 }}>{aiLoading ? "AI मॉडल लोड हो रहा है…" : aiReady ? "AI व्यक्ति को पहचानकर बैकग्राउंड हटाएगा। अच्छे प्रकाश में बेहतर परिणाम मिलेगा।" : "AI मॉडल अभी लोड नहीं हुआ। इंटरनेट कनेक्शन जाँचें।"}</p>}
           <label style={{ ...label, marginTop: 12 }}>किस रंग की स्क्रीन है?</label>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 7 }}>{presets.map((p) => <button key={p.value} onClick={() => { setKeyColor(p.value); setMode("chroma"); }} style={{ border: keyColor === p.value ? "2px solid #fff" : "1px solid #52647d", borderRadius: 8, padding: "7px 9px", background: "#0b1729", color: "#fff", cursor: "pointer" }}><span style={{ display: "inline-block", width: 12, height: 12, borderRadius: 3, background: p.value, verticalAlign: "middle", marginRight: 5 }} />{p.name}</button>)}</div>
           <label style={{ ...label, marginTop: 12 }}>अपना रंग चुनें</label><input type="color" value={keyColor} onChange={(e) => setKeyColor(e.target.value)} style={{ width: "100%", height: 40, background: "transparent", border: 0 }} />
