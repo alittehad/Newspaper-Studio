@@ -8,7 +8,7 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next.startsWith("/") ? next : "/dashboard", origin));
+    if (!error) {\n      const safeNext = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\\\") ? next : "/dashboard";\n      const destination = new URL(safeNext, origin);\n      if (destination.origin !== origin) return NextResponse.redirect(new URL("/dashboard", origin));\n      return NextResponse.redirect(destination);\n    }
   }
   return NextResponse.redirect(new URL("/login?error=confirmation", origin));
 }
