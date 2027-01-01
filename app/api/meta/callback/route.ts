@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/utils/supabase/server";
+import { createClient } from "@supabase/supabase-js";
 import { encryptMetaToken } from "@/lib/meta/token-crypto";
 
 export const runtime = "nodejs";
