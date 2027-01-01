@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://newspaper-studio.vercel.app";
+
 export default function LoginPage() {
   const router = useRouter();
   const [nextPath, setNextPath] = useState("/dashboard");
@@ -23,13 +25,13 @@ export default function LoginPage() {
       const supabase = createClient();
       if (mode === "signup") {
         const { data, error: authError } = await supabase.auth.signUp({
-          email, password, options: { data: { full_name: name }, emailRedirectTo: window.location.origin + "/auth/callback" },
+          email, password, options: { data: { full_name: name }, emailRedirectTo: SITE_URL + "/auth/callback" },
         });
         if (authError) throw authError;
         if (data.session) router.push("/dashboard");
         else setMessage("आपका अकाउंट बनाया गया है। ईमेल में आए पुष्टि लिंक पर क्लिक करें, फिर लॉगिन करें।");
       } else if (mode === "reset") {
-        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/auth/callback?next=/reset-password" });
+        const { error: authError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: SITE_URL + "/auth/callback?next=/reset-password" });
         if (authError) throw authError;
         setMessage("पासवर्ड रीसेट लिंक आपके ईमेल पर भेज दिया गया है।");
       } else {
