@@ -1,7 +1,16 @@
--- ZARA NEWS REEL STUDIO: Admin panel + payment review setup
--- Run this once in Supabase SQL Editor after checking the project backup.
+-- ZARA NEWS REEL STUDIO: Admin panel + database security setup
+-- Run this script once in Supabase Dashboard -> SQL Editor.
+-- It keeps the existing admin role and does not require a paid service.
 
+alter table public.profiles add column if not exists email text;
 alter table public.profiles add column if not exists full_name text;
+alter table public.profiles add column if not exists plan text not null default 'free';
+alter table public.profiles add column if not exists credits_balance integer not null default 3;
+alter table public.profiles add column if not exists branding_choice text not null default 'choice';
+alter table public.profiles add column if not exists role text not null default 'user';
+alter table public.profiles add column if not exists is_active boolean not null default true;
+alter table public.profiles add column if not exists created_at timestamptz not null default now();
+alter table public.profiles add column if not exists updated_at timestamptz not null default now();
 
 create table if not exists public.studio_projects (
   id uuid primary key default gen_random_uuid(),
@@ -11,6 +20,7 @@ create table if not exists public.studio_projects (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+
 create table if not exists public.credit_transactions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -19,6 +29,7 @@ create table if not exists public.credit_transactions (
   reference text,
   created_at timestamptz not null default now()
 );
+
 create table if not exists public.subscriptions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -29,81 +40,6 @@ create table if not exists public.subscriptions (
   current_period_end timestamptz,
   created_at timestamptz not null default now()
 );
-
-create or replace function public.handle_new_user()
-returns trigger language plpgsql security definer set search_path = public as $
-begin
-  insert into public.profiles (id, email, full_name, credits_balance)
-  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''), 3)
-  on conflict (id) do update set email = excluded.email;
-  insert into public.credit_transactions (user_id, amount, kind)
-  values (new.id, 3, 'signup_bonus');
-  return new;
-end;
-$;
-drop trigger if exists on_auth_user_created on auth.users;
-create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();
-
-create or replace function public.is_studio_admin()
-returns boolean language sql security definer set search_path = public stable as $
-  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
-$;
-
-alter table public.profiles enable row level security;
-alter table public.studio_projects enable row level security;
-alter table public.credit_transactions enable row level security;
-alter table public.subscriptions enable row level security;
-
-drop policy if exists "profile owner or admin reads profile" on public.profiles;
-drop policy if exists "profile owner reads own profile" on public.profiles;
-create policy "profile owner or admin reads profile" on public.profiles for select to authenticated using (auth.uid() = id or public.is_studio_admin());
-drop policy if exists "profile owner updates own profile" on public.profiles;
-drop policy if exists "profile owner updates safe fields" on public.profiles;
-create policy "profile owner updates own profile" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
-revoke update on public.profiles from authenticated;
-grant update (full_name, branding_choice, updated_at) on public.profiles to authenticated;
-
-drop policy if exists "admin reads all projects" on public.studio_projects;
-create policy "admin reads all projects" on public.studio_projects for select to authenticated using (public.is_studio_admin());
-drop policy if exists "users read own projects" on public.studio_projects;
-create policy "users read own projects" on public.studio_projects for select to authenticated using (auth.uid() = user_id);
-drop policy if exists "users create own projects" on public.studio_projects;
-create policy "users create own projects" on public.studio_projects for insert to authenticated with check (auth.uid() = user_id);
-drop policy if exists "users update own projects" on public.studio_projects;
-create policy "users update own projects" on public.studio_projects for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
-drop policy if exists "users delete own projects" on public.studio_projects;
-create policy "users delete own projects" on public.studio_projects for delete to authenticated using (auth.uid() = user_id);
-
-drop policy if exists "admin reads all credits" on public.credit_transactions;
-create policy "admin reads all credits" on public.credit_transactions for select to authenticated using (public.is_studio_admin());
-drop policy if exists "users read own credit history" on public.credit_transactions;
-create policy "users read own credit history" on public.credit_transactions for select to authenticated using (auth.uid() = user_id);
-drop policy if exists "admin reads all subscriptions" on public.subscriptions;
-create policy "admin reads all subscriptions" on public.subscriptions for select to authenticated using (public.is_studio_admin());
-drop policy if exists "users read own subscriptions" on public.subscriptions;
-create policy "users read own subscriptions" on public.subscriptions for select to authenticated using (auth.uid() = user_id);
-
-insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('zara-payment-qr', 'zara-payment-qr', true, 5242880, array['image/png','image/jpeg','image/webp'])
-on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
-drop policy if exists "Public can view ZARA payment QR" on storage.objects;
-create policy "Public can view ZARA payment QR" on storage.objects for select using (bucket_id = 'zara-payment-qr');
-drop policy if exists "Admins upload ZARA payment QR" on storage.objects;
-create policy "Admins upload ZARA payment QR" on storage.objects for insert to authenticated with check (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
-drop policy if exists "Admins update ZARA payment QR" on storage.objects;
-create policy "Admins update ZARA payment QR" on storage.objects for update to authenticated using (bucket_id = 'zara-payment-qr' and public.is_studio_admin()) with check (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
-drop policy if exists "Admins delete ZARA payment QR" on storage.objects;
-create policy "Admins delete ZARA payment QR" on storage.objects for delete to authenticated using (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
-
-
-alter table public.profiles add column if not exists email text;
-alter table public.profiles add column if not exists plan text not null default 'free';
-alter table public.profiles add column if not exists credits_balance integer not null default 3;
-alter table public.profiles add column if not exists branding_choice text not null default 'choice';
-alter table public.profiles add column if not exists role text not null default 'user';
-alter table public.profiles add column if not exists is_active boolean not null default true;
-alter table public.profiles add column if not exists created_at timestamptz not null default now();
-alter table public.profiles add column if not exists updated_at timestamptz not null default now();
 
 update public.profiles p
 set email = u.email
@@ -116,10 +52,88 @@ from auth.users u
 where not exists (select 1 from public.profiles p where p.id = u.id)
 on conflict (id) do update set email = excluded.email;
 
+create index if not exists profiles_email_idx on public.profiles(email);
+
 create or replace function public.is_studio_admin()
-returns boolean language sql security definer set search_path = public stable as $$
-  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
-$$;
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $func$
+  select exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin'
+  );
+$func$;
+
+alter table public.profiles enable row level security;
+alter table public.studio_projects enable row level security;
+alter table public.credit_transactions enable row level security;
+alter table public.subscriptions enable row level security;
+
+drop policy if exists "profile owner or admin reads profile" on public.profiles;
+drop policy if exists "profile owner reads own profile" on public.profiles;
+create policy "profile owner or admin reads profile"
+on public.profiles for select to authenticated
+using (auth.uid() = id or public.is_studio_admin());
+
+drop policy if exists "profile owner updates own profile" on public.profiles;
+drop policy if exists "profile owner updates safe fields" on public.profiles;
+create policy "profile owner updates own profile"
+on public.profiles for update to authenticated
+using (auth.uid() = id) with check (auth.uid() = id);
+revoke update on public.profiles from authenticated;
+grant update (full_name, branding_choice, updated_at) on public.profiles to authenticated;
+
+drop policy if exists "admin reads all projects" on public.studio_projects;
+create policy "admin reads all projects" on public.studio_projects for select to authenticated
+using (public.is_studio_admin());
+drop policy if exists "users read own projects" on public.studio_projects;
+create policy "users read own projects" on public.studio_projects for select to authenticated
+using (auth.uid() = user_id);
+drop policy if exists "users create own projects" on public.studio_projects;
+create policy "users create own projects" on public.studio_projects for insert to authenticated
+with check (auth.uid() = user_id);
+drop policy if exists "users update own projects" on public.studio_projects;
+create policy "users update own projects" on public.studio_projects for update to authenticated
+using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "users delete own projects" on public.studio_projects;
+create policy "users delete own projects" on public.studio_projects for delete to authenticated
+using (auth.uid() = user_id);
+
+drop policy if exists "admin reads all credits" on public.credit_transactions;
+create policy "admin reads all credits" on public.credit_transactions for select to authenticated
+using (public.is_studio_admin());
+drop policy if exists "users read own credit history" on public.credit_transactions;
+create policy "users read own credit history" on public.credit_transactions for select to authenticated
+using (auth.uid() = user_id);
+
+drop policy if exists "admin reads all subscriptions" on public.subscriptions;
+create policy "admin reads all subscriptions" on public.subscriptions for select to authenticated
+using (public.is_studio_admin());
+drop policy if exists "users read own subscriptions" on public.subscriptions;
+create policy "users read own subscriptions" on public.subscriptions for select to authenticated
+using (auth.uid() = user_id);
+
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $func$
+begin
+  insert into public.profiles (id, email, full_name, credits_balance)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''), 3)
+  on conflict (id) do update set email = excluded.email;
+  insert into public.credit_transactions (user_id, amount, kind)
+  values (new.id, 3, 'signup_bonus');
+  return new;
+end;
+$func$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users
+for each row execute procedure public.handle_new_user();
 
 create table if not exists public.payment_requests (
   id uuid primary key default gen_random_uuid(),
@@ -134,58 +148,77 @@ create table if not exists public.payment_requests (
   created_at timestamptz not null default now(),
   reviewed_at timestamptz
 );
-create index if not exists payment_requests_status_created_idx on public.payment_requests(status, created_at desc);
-create index if not exists profiles_email_idx on public.profiles(email);
-
+create index if not exists payment_requests_status_created_idx
+on public.payment_requests(status, created_at desc);
 alter table public.payment_requests enable row level security;
+
 drop policy if exists "Users read own payment requests" on public.payment_requests;
-create policy "Users read own payment requests" on public.payment_requests for select to authenticated using (auth.uid() = user_id);
+create policy "Users read own payment requests" on public.payment_requests for select to authenticated
+using (auth.uid() = user_id);
 drop policy if exists "Users create own payment requests" on public.payment_requests;
-create policy "Users create own payment requests" on public.payment_requests for insert to authenticated with check (auth.uid() = user_id);
+create policy "Users create own payment requests" on public.payment_requests for insert to authenticated
+with check (auth.uid() = user_id);
 drop policy if exists "Admins read all payment requests" on public.payment_requests;
-create policy "Admins read all payment requests" on public.payment_requests for select to authenticated using (public.is_studio_admin());
+create policy "Admins read all payment requests" on public.payment_requests for select to authenticated
+using (public.is_studio_admin());
 
 create or replace function public.admin_adjust_credits(p_user_id uuid, p_amount integer, p_reason text)
-returns integer language plpgsql security definer set search_path = public as $$
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $func$
 declare v_balance integer;
 begin
   if not public.is_studio_admin() then raise exception 'Admin access required'; end if;
   if p_amount = 0 or abs(p_amount) > 10000 then raise exception 'Credit adjustment must be between -10000 and 10000'; end if;
   if coalesce(length(trim(p_reason)),0) < 3 then raise exception 'Please enter a reason'; end if;
   update public.profiles
-    set credits_balance = credits_balance + p_amount, updated_at = now()
-    where id = p_user_id and credits_balance + p_amount >= 0
-    returning credits_balance into v_balance;
+  set credits_balance = credits_balance + p_amount, updated_at = now()
+  where id = p_user_id and credits_balance + p_amount >= 0
+  returning credits_balance into v_balance;
   if v_balance is null then raise exception 'User not found or balance cannot go below zero'; end if;
   insert into public.credit_transactions(user_id, amount, kind, reference)
-    values (p_user_id, p_amount, 'admin_adjustment', left(trim(p_reason),200));
+  values (p_user_id, p_amount, 'admin_adjustment', left(trim(p_reason),200));
   return v_balance;
 end;
-$$;
+$func$;
 revoke all on function public.admin_adjust_credits(uuid,integer,text) from public;
 grant execute on function public.admin_adjust_credits(uuid,integer,text) to authenticated;
 
 create or replace function public.admin_set_user_plan(p_user_id uuid, p_plan text)
-returns void language plpgsql security definer set search_path = public as $$
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $func$
 begin
   if not public.is_studio_admin() then raise exception 'Admin access required'; end if;
   if p_plan not in ('free','pro','business') then raise exception 'Invalid plan'; end if;
   update public.profiles set plan = p_plan, updated_at = now() where id = p_user_id;
   if not found then raise exception 'User not found'; end if;
   if p_plan = 'free' then
-    update public.subscriptions set status = 'cancelled' where user_id = p_user_id and status = 'active';
+    update public.subscriptions set status = 'cancelled'
+    where user_id = p_user_id and status = 'active';
   else
-    insert into public.subscriptions(user_id, plan, status, provider)
-    values (p_user_id, p_plan, 'active', 'admin')
-    on conflict do nothing;
+    update public.subscriptions set plan = p_plan, provider = 'admin'
+    where user_id = p_user_id and status = 'active';
+    if not found then
+      insert into public.subscriptions(user_id, plan, status, provider)
+      values (p_user_id, p_plan, 'active', 'admin');
+    end if;
   end if;
 end;
-$$;
+$func$;
 revoke all on function public.admin_set_user_plan(uuid,text) from public;
 grant execute on function public.admin_set_user_plan(uuid,text) to authenticated;
 
 create or replace function public.admin_review_payment(p_payment_id uuid, p_approve boolean, p_note text default '')
-returns void language plpgsql security definer set search_path = public as $$
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $func$
 declare v_request public.payment_requests%rowtype;
 begin
   if not public.is_studio_admin() then raise exception 'Admin access required'; end if;
@@ -193,23 +226,46 @@ begin
   if not found then raise exception 'Payment request not found'; end if;
   if v_request.status <> 'pending' then raise exception 'This payment request was already reviewed'; end if;
   update public.payment_requests
-    set status = case when p_approve then 'approved' else 'rejected' end,
-        admin_note = left(coalesce(p_note,''),500), reviewed_at = now()
-    where id = p_payment_id;
+  set status = case when p_approve then 'approved' else 'rejected' end,
+      admin_note = left(coalesce(p_note,''),500), reviewed_at = now()
+  where id = p_payment_id;
   if p_approve then
     update public.profiles
-      set plan = v_request.requested_plan,
-          credits_balance = credits_balance + v_request.requested_credits,
-          updated_at = now()
-      where id = v_request.user_id;
+    set plan = v_request.requested_plan,
+        credits_balance = credits_balance + v_request.requested_credits,
+        updated_at = now()
+    where id = v_request.user_id;
     if v_request.requested_credits > 0 then
       insert into public.credit_transactions(user_id, amount, kind, reference)
       values (v_request.user_id, v_request.requested_credits, 'purchase', 'Approved payment UTR: ' || v_request.utr);
     end if;
+    update public.subscriptions set status = 'cancelled'
+    where user_id = v_request.user_id and status = 'active';
     insert into public.subscriptions(user_id, plan, status, provider)
     values (v_request.user_id, v_request.requested_plan, 'active', 'manual_upi');
   end if;
 end;
-$$;
+$func$;
 revoke all on function public.admin_review_payment(uuid,boolean,text) from public;
 grant execute on function public.admin_review_payment(uuid,boolean,text) to authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('zara-payment-qr', 'zara-payment-qr', true, 5242880, array['image/png','image/jpeg','image/webp'])
+on conflict (id) do update set
+  public = excluded.public,
+  file_size_limit = excluded.file_size_limit,
+  allowed_mime_types = excluded.allowed_mime_types;
+
+drop policy if exists "Public can view ZARA payment QR" on storage.objects;
+create policy "Public can view ZARA payment QR" on storage.objects for select
+using (bucket_id = 'zara-payment-qr');
+drop policy if exists "Admins upload ZARA payment QR" on storage.objects;
+create policy "Admins upload ZARA payment QR" on storage.objects for insert to authenticated
+with check (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
+drop policy if exists "Admins update ZARA payment QR" on storage.objects;
+create policy "Admins update ZARA payment QR" on storage.objects for update to authenticated
+using (bucket_id = 'zara-payment-qr' and public.is_studio_admin())
+with check (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
+drop policy if exists "Admins delete ZARA payment QR" on storage.objects;
+create policy "Admins delete ZARA payment QR" on storage.objects for delete to authenticated
+using (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
