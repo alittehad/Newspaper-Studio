@@ -16,7 +16,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  useEffect(() => { const q = new URLSearchParams(window.location.search); setNextPath(q.get("next")?.startsWith("/") ? q.get("next")! : "/dashboard"); if (q.get("error")) setMessage("ईमेल पुष्टि पूरी नहीं हुई। लिंक दोबारा खोलें या फिर प्रयास करें।"); }, []);
+  useEffect(() => { const q = new URLSearchParams(window.location.search); const requestedNext = q.get("next") || ""; setNextPath(requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\") ? requestedNext : "/dashboard"); if (q.get("error")) setMessage("ईमेल पुष्टि पूरी नहीं हुई। लिंक दोबारा खोलें या फिर प्रयास करें।"); }, []);
   const [error, setError] = useState("");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
