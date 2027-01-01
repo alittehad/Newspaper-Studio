@@ -1,10 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 import { getRedirectUri } from "@/utils/youtube/token";
 
 export const runtime = "nodejs";
 
 export async function GET() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "YouTube चैनल जोड़ने के लिए पहले लॉगिन करें।" }, { status: 401 });
   const clientId = process.env.GOOGLE_CLIENT_ID;
   if (!clientId) return NextResponse.json({ error: "Google OAuth client ID is not configured." }, { status: 503 });
   try {
