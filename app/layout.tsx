@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ZARA NEWS REEL STUDIO",
-  description: "Create professional Hindi news reels with your own digital news studio.",
+  title: "ZARA NEWS STUDIO | Newspaper & Video Editor",
+  description: "Hindi newspaper layout editor, print-ready PDF, news video studio and admin live tools.",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
