@@ -9,9 +9,9 @@ export default async function DashboardPage(){
   const supabase=await createClient();
   const {data:{user}}=await supabase.auth.getUser();
   if(!user) redirect("/login");
-  const {data:profile}=await supabase.from("profiles").select("plan,credits_balance,branding_choice").eq("id",user.id).maybeSingle();
+  const {data:profile}=await supabase.from("profiles").select("plan,credits_balance,branding_choice,role").eq("id",user.id).maybeSingle();
   return <main style={{minHeight:"100vh",background:"#0a1220",color:"#fff",padding:"32px max(20px,calc((100vw - 1100px)/2))"}}>
-    <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><div><Link href="/" style={{color:"#f2c15b",textDecoration:"none",fontWeight:800}}>ZARA NEWS REEL STUDIO</Link><p style={{color:"#9eabc0"}}>आपका क्रिएटर डैशबोर्ड</p></div><SignOutButton/></header>
+    <header style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:12,flexWrap:"wrap"}}><div><Link href="/" style={{color:"#f2c15b",textDecoration:"none",fontWeight:800}}>ZARA NEWS REEL STUDIO</Link><p style={{color:"#9eabc0"}}>आपका क्रिएटर डैशबोर्ड</p></div><div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}>{profile?.role === "admin" && <Link href="/admin" style={{padding:"10px 14px",borderRadius:9,background:"#f4c45d",color:"#172033",fontWeight:800,textDecoration:"none"}}>Admin Panel →</Link>}<SignOutButton/></div></header>
     <h1 style={{fontSize:34,marginTop:42}}>नमस्ते{user.user_metadata?.full_name?" "+user.user_metadata.full_name:""}!</h1>
     <p style={{color:"#aebbd0"}}>लॉगिन ईमेल: {user.email}</p>
     <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:16,marginTop:28}}>
