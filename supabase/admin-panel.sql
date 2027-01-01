@@ -1,6 +1,96 @@
 -- ZARA NEWS REEL STUDIO: Admin panel + payment review setup
 -- Run this once in Supabase SQL Editor after checking the project backup.
 
+alter table public.profiles add column if not exists full_name text;
+
+create table if not exists public.studio_projects (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  title text not null default 'नया न्यूज़ प्रोजेक्ट',
+  project_data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create table if not exists public.credit_transactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  amount integer not null,
+  kind text not null check (kind in ('signup_bonus','purchase','video_use','admin_adjustment','refund')),
+  reference text,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  plan text not null check (plan in ('pro','business')),
+  status text not null default 'pending' check (status in ('pending','active','cancelled','expired')),
+  provider text,
+  provider_subscription_id text unique,
+  current_period_end timestamptz,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.handle_new_user()
+returns trigger language plpgsql security definer set search_path = public as $
+begin
+  insert into public.profiles (id, email, full_name, credits_balance)
+  values (new.id, new.email, coalesce(new.raw_user_meta_data->>'full_name',''), 3)
+  on conflict (id) do update set email = excluded.email;
+  insert into public.credit_transactions (user_id, amount, kind)
+  values (new.id, 3, 'signup_bonus');
+  return new;
+end;
+$;
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();
+
+alter table public.profiles enable row level security;
+alter table public.studio_projects enable row level security;
+alter table public.credit_transactions enable row level security;
+alter table public.subscriptions enable row level security;
+
+drop policy if exists "profile owner or admin reads profile" on public.profiles;
+drop policy if exists "profile owner reads own profile" on public.profiles;
+create policy "profile owner or admin reads profile" on public.profiles for select to authenticated using (auth.uid() = id or public.is_studio_admin());
+drop policy if exists "profile owner updates own profile" on public.profiles;
+drop policy if exists "profile owner updates safe fields" on public.profiles;
+create policy "profile owner updates own profile" on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
+revoke update on public.profiles from authenticated;
+grant update (full_name, branding_choice, updated_at) on public.profiles to authenticated;
+
+drop policy if exists "admin reads all projects" on public.studio_projects;
+create policy "admin reads all projects" on public.studio_projects for select to authenticated using (public.is_studio_admin());
+drop policy if exists "users read own projects" on public.studio_projects;
+create policy "users read own projects" on public.studio_projects for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "users create own projects" on public.studio_projects;
+create policy "users create own projects" on public.studio_projects for insert to authenticated with check (auth.uid() = user_id);
+drop policy if exists "users update own projects" on public.studio_projects;
+create policy "users update own projects" on public.studio_projects for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+drop policy if exists "users delete own projects" on public.studio_projects;
+create policy "users delete own projects" on public.studio_projects for delete to authenticated using (auth.uid() = user_id);
+
+drop policy if exists "admin reads all credits" on public.credit_transactions;
+create policy "admin reads all credits" on public.credit_transactions for select to authenticated using (public.is_studio_admin());
+drop policy if exists "users read own credit history" on public.credit_transactions;
+create policy "users read own credit history" on public.credit_transactions for select to authenticated using (auth.uid() = user_id);
+drop policy if exists "admin reads all subscriptions" on public.subscriptions;
+create policy "admin reads all subscriptions" on public.subscriptions for select to authenticated using (public.is_studio_admin());
+drop policy if exists "users read own subscriptions" on public.subscriptions;
+create policy "users read own subscriptions" on public.subscriptions for select to authenticated using (auth.uid() = user_id);
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('zara-payment-qr', 'zara-payment-qr', true, 5242880, array['image/png','image/jpeg','image/webp'])
+on conflict (id) do update set public = excluded.public, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "Public can view ZARA payment QR" on storage.objects;
+create policy "Public can view ZARA payment QR" on storage.objects for select using (bucket_id = 'zara-payment-qr');
+drop policy if exists "Admins upload ZARA payment QR" on storage.objects;
+create policy "Admins upload ZARA payment QR" on storage.objects for insert to authenticated with check (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
+drop policy if exists "Admins update ZARA payment QR" on storage.objects;
+create policy "Admins update ZARA payment QR" on storage.objects for update to authenticated using (bucket_id = 'zara-payment-qr' and public.is_studio_admin()) with check (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
+drop policy if exists "Admins delete ZARA payment QR" on storage.objects;
+create policy "Admins delete ZARA payment QR" on storage.objects for delete to authenticated using (bucket_id = 'zara-payment-qr' and public.is_studio_admin());
+
+
 alter table public.profiles add column if not exists email text;
 alter table public.profiles add column if not exists plan text not null default 'free';
 alter table public.profiles add column if not exists credits_balance integer not null default 3;
