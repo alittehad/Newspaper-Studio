@@ -12,11 +12,11 @@ export async function GET(request: NextRequest) {
   const state = request.nextUrl.searchParams.get("state");
   const savedState = request.cookies.get("youtube_oauth_state")?.value;
   if (!code || !state || !savedState || state !== savedState) {
-    return NextResponse.redirect(new URL("/?youtube_error=oauth_state", request.url));
+    return NextResponse.redirect(new URL("/studio?youtube_error=oauth_state", request.url));
   }
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  if (!clientId || !clientSecret) return NextResponse.redirect(new URL("/?youtube_error=oauth_config", request.url));
+  if (!clientId || !clientSecret) return NextResponse.redirect(new URL("/studio?youtube_error=oauth_config", request.url));
   try {
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
@@ -32,11 +32,11 @@ export async function GET(request: NextRequest) {
       refresh_token: data.refresh_token as string | undefined,
       expires_at: Date.now() + Number(data.expires_in || 3600) * 1000,
     };
-    const response = NextResponse.redirect(new URL("/?youtube_connected=1", request.url));
+    const response = NextResponse.redirect(new URL("/studio?youtube_connected=1", request.url));
     setTokenCookie(response, tokens);
     response.cookies.delete("youtube_oauth_state");
     return response;
   } catch {
-    return NextResponse.redirect(new URL("/?youtube_error=oauth_failed", request.url));
+    return NextResponse.redirect(new URL("/studio?youtube_error=oauth_failed", request.url));
   }
 }
