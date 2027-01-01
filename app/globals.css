@@ -48,3 +48,5 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .social-coming-soon small{width:100%;color:#929bab;font-size:9px}
 @media(max-width:850px){.social-service-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.social-service-grid{grid-template-columns:1fr 1fr;gap:8px}.social-service-card{min-height:165px;padding:12px}.social-service-card b{font-size:11px}.social-service-card small{font-size:9px}.social-service-symbol{width:34px;height:34px;margin-bottom:10px}}
+
+.social-service-card.upcoming{cursor:default;background:#fafafd;border-style:dashed;opacity:.78}.social-service-card.upcoming:hover{transform:none;border-color:#e7eaf0;box-shadow:none}.social-service-card.upcoming em{color:#9a7a45}
