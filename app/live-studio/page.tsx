@@ -270,6 +270,18 @@ export default function LiveNewsStudioPage() {
           <button style={{ ...btn, background: "#344967", color: "#fff" }} onClick={() => { backgroundRef.current = null; setBackgroundUrl(""); setBackgroundName("डिफॉल्ट न्यूज़रूम"); }}>डिफॉल्ट स्टूडियो लगाएँ</button>
         </section>
         <section style={panel}>
+          <h2 style={{ fontSize: 18, marginTop: 0 }}>YouTube / Facebook पर Live</h2>
+          <p style={{ color: "#aebbd0", fontSize: 13, lineHeight: 1.6 }}>इस वेबसाइट का प्रीव्यू OBS Studio में कैप्चर करके बिना किसी पेड ब्रिज के लाइव भेज सकते हैं। OBS मुफ्त और ओपन-सोर्स है।</p>
+          <ol style={{ color: "#d4deec", fontSize: 13, lineHeight: 1.8, paddingLeft: 20 }}>
+            <li>OBS Studio को <a href="https://obsproject.com/download" target="_blank" rel="noreferrer" style={{ color: "#f4c45d" }}>obsproject.com/download</a> से इंस्टॉल करें।</li>
+            <li>OBS में Sources के + से Window Capture चुनें और इस Live News Studio वाली Chrome विंडो चुनें।</li>
+            <li>YouTube Live या Facebook Live में Stream सेटअप खोलें और वहाँ से Server तथा Stream Key लें।</li>
+            <li>OBS के Settings → Stream में संबंधित प्लेटफॉर्म चुनकर Stream Key डालें; इसे किसी के साथ साझा न करें।</li>
+            <li>OBS में Start Streaming दबाएँ। प्लेटफॉर्म पर Preview देखकर ही Go Live करें।</li>
+          </ol>
+          <p style={{ color: "#f4c45d", fontSize: 12, lineHeight: 1.5 }}>ध्यान दें: Vercel वेबसाइट सीधे RTMP सर्वर नहीं चला सकती। इसलिए इस समय वेबसाइट में Stream Key जमा करने का विकल्प नहीं रखा है। OBS आपके कंप्यूटर से सुरक्षित रूप से प्रसारण भेजता है।</p>
+        </section>
+        <section style={panel}>
           <h2 style={{ fontSize: 18, marginTop: 0 }}>लाइव न्यूज़ ग्राफिक्स</h2>
           <label style={label}>हेडलाइन</label><input value={headline} onChange={(e) => setHeadline(e.target.value)} style={field} maxLength={60} />
           <label style={{ ...label, marginTop: 10 }}>नीचे चलने वाली न्यूज़ पट्टी</label><input value={ticker} onChange={(e) => setTicker(e.target.value)} style={field} maxLength={120} />
