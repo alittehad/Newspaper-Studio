@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
 import { freshAccessToken, openTokens, setTokenCookie } from "@/utils/youtube/token";
 
 export const runtime = "nodejs";
 
 export async function GET(request: NextRequest) {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ connected: false }, { status: 401 });
   const value = request.cookies.get("youtube_session")?.value;
   if (!value) return NextResponse.json({ connected: false });
   try {
