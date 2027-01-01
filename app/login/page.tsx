@@ -46,7 +46,7 @@ export default function LoginPage() {
 
   return <main style={{minHeight:"100vh",display:"grid",placeItems:"center",padding:20,background:"radial-gradient(circle at top,#243b66,#080d18 65%)",color:"#fff"}}>
     <section style={{width:"100%",maxWidth:460,background:"#111b2e",border:"1px solid #2d3d58",borderRadius:22,padding:28,boxShadow:"0 24px 80px #0008"}}>
-      <Link href="/" style={{color:"#f6c453",textDecoration:"none",fontWeight:800}}>ZARA NEWS REEL STUDIO</Link>
+      <Link href="/" style={{color:"#f6c453",textDecoration:"none",fontWeight:800}}>ZARA NEWS STUDIO</Link>
       <h1 style={{fontSize:30,margin:"22px 0 8px"}}>{mode==="signup"?"नया अकाउंट बनाएँ":mode==="reset"?"पासवर्ड रीसेट करें":"लॉगिन करें"}</h1>
       <p style={{color:"#aebbd0",marginBottom:22}}>अपना न्यूज़ स्टूडियो और प्रोजेक्ट सुरक्षित रखें।</p>
       <form onSubmit={submit} style={{display:"grid",gap:14}}>
