@@ -1,19 +1,20 @@
 "use client";
 
-import { useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 
 export default function LoginPage() {
   const router = useRouter();
-  const params = useSearchParams();
+  const [nextPath, setNextPath] = useState("/dashboard");
   const [mode, setMode] = useState<"login" | "signup" | "reset">("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState(params.get("error") ? "ईमेल पुष्टि पूरी नहीं हुई। लिंक दोबारा खोलें या फिर प्रयास करें।" : "");
+  const [message, setMessage] = useState("");
+  useEffect(() => { const q = new URLSearchParams(window.location.search); setNextPath(q.get("next")?.startsWith("/") ? q.get("next")! : "/dashboard"); if (q.get("error")) setMessage("ईमेल पुष्टि पूरी नहीं हुई। लिंक दोबारा खोलें या फिर प्रयास करें।"); }, []);
   const [error, setError] = useState("");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -34,8 +35,7 @@ export default function LoginPage() {
       } else {
         const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
         if (authError) throw authError;
-        const next = params.get("next");
-        router.push(next?.startsWith("/") ? next : "/dashboard");
+        router.push(nextPath);
         router.refresh();
       }
     } catch (err) { setError(err instanceof Error ? err.message : "लॉगिन नहीं हो पाया।"); }
