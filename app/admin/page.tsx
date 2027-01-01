@@ -13,7 +13,7 @@ export default async function AdminPage() {
   const { data: profile, error: roleError } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
   if (roleError || profile?.role !== "admin") redirect("/dashboard");
 
-  const [usersResult, projectsResult, subsResult, creditsResult, paymentsResult, settingsResult, auditResult] = await Promise.all([
+  const [usersResult, projectsResult, subsResult, creditsResult, paymentsResult, settingsResult, auditResult, videoUsageResult] = await Promise.all([
     supabase.from("profiles").select("id,email,role,plan,credits_balance,is_active,created_at", { count: "exact" }).order("created_at", { ascending: false }).limit(200),
     supabase.from("studio_projects").select("id", { count: "exact", head: true }),
     supabase.from("subscriptions").select("id", { count: "exact", head: true }),
@@ -21,6 +21,7 @@ export default async function AdminPage() {
     supabase.from("payment_requests").select("id,user_id,requested_plan,amount,requested_credits,utr,status,created_at").order("created_at", { ascending: false }).limit(100),
     supabase.from("site_settings").select("key,value"),
     supabase.from("admin_audit_logs").select("id,action,target_user_id,details,created_at").order("created_at", { ascending: false }).limit(20),
+    supabase.from("credit_transactions").select("id", { count: "exact", head: true }).eq("kind", "video_use"),
   ]);
 
   const users = usersResult.data ?? [];
@@ -44,7 +45,7 @@ export default async function AdminPage() {
     </nav>
 
     <section id="overview" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, marginTop: 22 }}>
-      {[[ "कुल यूजर", usersResult.count ?? users.length ], [ "सक्रिय यूजर", activeUsers ], [ "कुल क्रेडिट", totalCredits ], [ "प्रोजेक्ट", projectsResult.count ?? "—" ], [ "सब्सक्रिप्शन", subsResult.count ?? "—" ], [ "पेमेंट अनुरोध", paymentsResult.count ?? (paymentsResult.data?.length ?? "—") ]].map(([label, value]) =>
+      {[[ "कुल यूजर", usersResult.count ?? users.length ], [ "सक्रिय यूजर", activeUsers ], [ "कुल क्रेडिट", totalCredits ], [ "प्रोजेक्ट", projectsResult.count ?? "—" ], [ "सब्सक्रिप्शन", subsResult.count ?? "—" ], [ "पेमेंट अनुरोध", paymentsResult.count ?? (paymentsResult.data?.length ?? "—") ], [ "बने वीडियो", videoUsageResult.count ?? "—" ]].map(([label, value]) =>
         <article key={String(label)} style={{ ...panelStyle, marginTop: 0 }}><p style={muted}>{label}</p><strong style={{ fontSize: 30 }}>{value}</strong></article>
       )}
     </section>
@@ -56,7 +57,7 @@ export default async function AdminPage() {
 
     <section id="users" style={panelStyle}>
       <h2 style={{ marginTop: 0 }}>यूजर मैनेजमेंट</h2>
-      <p style={muted}>हाल के अधिकतम 200 यूजर। प्लान, क्रेडिट और अकाउंट स्थिति यहीं से नियंत्रित करें।</p>
+      <p style={muted}>हाल के अधिकतम 200 यूजर। प्लान, क्रेडिट और अकाउंट स्थिति यहीं से नियंत्रित करें। प्रत्येक सफल browser video generation पर 1 क्रेडिट कटता है; असफल generation पर क्रेडिट लौटाया जाता है।</p>
       <div style={{ overflowX: "auto" }}>
         <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 850, textAlign: "left" }}>
           <thead><tr><th style={th}>ईमेल / यूजर ID</th><th style={th}>रोल</th><th style={th}>प्लान</th><th style={th}>क्रेडिट</th><th style={th}>स्थिति</th><th style={th}>Admin नियंत्रण</th></tr></thead>
