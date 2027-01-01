@@ -22,7 +22,7 @@ export default function Home() {
   }catch(err){setError(err instanceof Error?err.message:"वीडियो अपलोड नहीं हो पाया।");}finally{setUploading(false);}}
   async function disconnect(){await fetch("/api/youtube/disconnect",{method:"POST"});setChannel({connected:false});setMessage("YouTube चैनल इस ब्राउज़र से डिस्कनेक्ट हो गया।");}
   return <main className="yt-app">
-    <header className="yt-topbar"><a className="yt-brand" href="/"><span className="yt-brand-icon">▶</span><span>YouTube <b>AI Studio</b></span></a><div className="yt-top-right"><span className="yt-free-label">FREE-TIER FIRST</span><a href="https://studio.youtube.com/" target="_blank" rel="noreferrer">YouTube Studio ↗</a></div></header>
+    <header className="yt-topbar"><a className="yt-brand" href="/"><span className="yt-brand-icon">▶</span><span><b>ZARA AI STUDIO</b></span></a><div className="yt-top-right"><span className="yt-free-label">FREE-TIER FIRST</span><a href="https://studio.youtube.com/" target="_blank" rel="noreferrer">YouTube Studio ↗</a></div></header>
     <section className="yt-hero"><div className="yt-eyebrow">YOUR CHANNEL, ONE SMART WORKSPACE</div><h1>YouTube का काम, <span>एक ही जगह।</span></h1><p>वीडियो अपलोड करें, जानकारी तैयार करें और अभी या तय समय पर प्रकाशित करें।</p><div className="yt-hero-pills"><span>● चैनल कनेक्शन</span><span>● वीडियो अपलोड</span><span>● शेड्यूलिंग</span></div></section>
     <section className="yt-layout">
       <aside className="yt-sidebar"><div className="yt-side-title">WORKSPACE</div><a className="yt-nav-item active" href="#overview">▦ <span>डैशबोर्ड</span></a><a className="yt-nav-item" href="#upload">↑ <span>वीडियो अपलोड</span></a><a className="yt-nav-item" href="#workflow">✦ <span>AI वीडियो वर्कफ़्लो</span></a><a className="yt-nav-item" href="#settings">⚙ <span>कनेक्शन सेटिंग</span></a><div className="yt-sidebar-note"><b>आगे का रोडमैप</b><p>अभी स्क्रिप्ट ड्राफ्ट, थंबनेल मेकर और बेसिक वीडियो ट्रिमर उपलब्ध हैं।</p></div></aside>
@@ -44,6 +44,6 @@ export default function Home() {
         <section className="yt-panel"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✂</span><div><h3>वीडियो ट्रिमर</h3><p>वीडियो का शुरुआती और अंतिम हिस्सा चुनकर नया क्लिप तैयार करें।</p></div></div><span className="yt-chip connected">BROWSER TOOL</span></div><VideoTrimmer onExport={(file)=>chooseVideo(file)} /></section>
         <div className="yt-footnote">अभी: YouTube कनेक्शन, अपलोड/शेड्यूलिंग, टेम्पलेट स्क्रिप्ट ड्राफ्ट और PNG थंबनेल। वास्तविक AI जनरेशन, वीडियो रेंडरिंग और बैकग्राउंड ऑटोमेशन शामिल नहीं हैं।</div>
       </div>
-    </section><footer className="yt-footer">YouTube AI Studio <span>•</span> बाद में इसी सिस्टम में Facebook और Instagram जोड़े जा सकेंगे।</footer>
+    </section><footer className="yt-footer">ZARA AI STUDIO <span>•</span> बाद में इसी सिस्टम में Facebook और Instagram जोड़े जा सकेंगे।</footer>
   </main>;
 }
