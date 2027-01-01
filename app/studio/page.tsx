@@ -74,7 +74,7 @@ export default function Home() {
     if(typeof MediaRecorder==="undefined"){setError("इस ब्राउज़र में वीडियो रिकॉर्डिंग समर्थित नहीं है। Chrome या Edge का नया संस्करण इस्तेमाल करें।");return;}
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
     const ctx=canvas.getContext("2d");if(!ctx){setError("वीडियो कैनवास शुरू नहीं हो पाया।");return;}
-    const scriptParts=scriptText.split(/\n+/).map(part=>part.replace(/^\\[[^\\]]+\\]$/,"").trim()).filter(part=>part.length>25);
+    const scriptParts=scriptText.split(/\n+/).map(part=>part.replace(/^\[[^\]]+\]$/,"").trim()).filter(part=>part.length>25);
     const sceneBodies=scriptParts.length?scriptParts.slice(0,5):[
       topic,topic+" से जुड़ी मुख्य जानकारी और घटनाक्रम।",
       "इस विषय से जुड़े तथ्य, तारीख और संबंधित पक्षों के बयान।",
