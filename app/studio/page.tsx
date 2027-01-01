@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import VideoTrimmer from "../components/VideoTrimmer";
+import { consumeVideoCredit, refundVideoCredit } from "../admin/actions";
 type Channel = { id: string; title: string; thumbnail?: string; subscribers?: string; views?: string; videos?: string };
 type ChannelState = { connected: boolean; channel?: Channel | null; error?: string };
 export default function Home() {
@@ -84,8 +85,12 @@ export default function Home() {
     const scenes=sceneBodies.map((body,index)=>({heading:headings[index]||"ZARA NEWS UPDATE",body}));
     let stream:MediaStream|null=null;let audioContext:AudioContext|null=null;let audioUrl:string|undefined;
     let audioElement:HTMLAudioElement|null=null;
+    let reservedCreditReference:string|null=null;
     setGeneratingVideo(true);setError("");setMessage(voiceover?"आवाज़ और न्यूज़ स्लाइड वाला वीडियो तैयार हो रहा है…":"वीडियो तैयार हो रहा है…");
     try{
+      const creditReservation=await consumeVideoCredit();
+      if(!creditReservation.ok || !creditReservation.reference) throw new Error(creditReservation.message || "वीडियो क्रेडिट उपलब्ध नहीं है।");
+      reservedCreditReference=creditReservation.reference;
       let audioDestination:MediaStreamAudioDestinationNode|null=null;
       if(voiceover){
         audioUrl=URL.createObjectURL(voiceover);
@@ -139,7 +144,12 @@ export default function Home() {
       if(!description.trim())setDescription("इस वीडियो में "+topic+" से जुड़ी जानकारी दी गई है। प्रकाशित करने से पहले सभी तथ्यों की पुष्टि करें।");
       setMessage(voiceover?"आवाज़ सहित वीडियो तैयार है। अब शीर्षक/विवरण जाँचें और YouTube पर अपलोड करें।":"वीडियो तैयार है। इसमें आवाज़ नहीं है; अपनी आवाज़ रिकॉर्ड या अपलोड करके फिर बनाएँ।");
       document.getElementById("upload")?.scrollIntoView({behavior:"smooth",block:"start"});
-    }catch(err){setError(err instanceof Error?err.message:"वीडियो तैयार नहीं हो पाया।");}
+    }catch(err){
+      if(reservedCreditReference){
+        const refund=await refundVideoCredit(reservedCreditReference);
+        setError((err instanceof Error?err.message:"वीडियो तैयार नहीं हो पाया।")+(refund.ok?" क्रेडिट वापस कर दिया गया।":" क्रेडिट वापसी की जाँच Admin से कराएँ: "+refund.message));
+      } else setError(err instanceof Error?err.message:"वीडियो तैयार नहीं हो पाया।");
+    }
     finally{
       setGeneratingVideo(false);
       stream?.getTracks().forEach(track=>track.stop());
