@@ -1,12 +1,12 @@
-name: Build YouTube AI Studio
+name: Build ZARA AI STUDIO
 
 on:
   push:
     branches:
-      - youtube-ai-agent
+      - main
   pull_request:
     branches:
-      - youtube-ai-agent
+      - main
   workflow_dispatch:
 
 permissions:
