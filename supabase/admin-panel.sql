@@ -44,6 +44,11 @@ $;
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users for each row execute procedure public.handle_new_user();
 
+create or replace function public.is_studio_admin()
+returns boolean language sql security definer set search_path = public stable as $
+  select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
+$;
+
 alter table public.profiles enable row level security;
 alter table public.studio_projects enable row level security;
 alter table public.credit_transactions enable row level security;
