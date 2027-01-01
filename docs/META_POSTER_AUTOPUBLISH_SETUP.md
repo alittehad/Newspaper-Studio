@@ -4,7 +4,7 @@
 - The app code does not make Meta approval automatic. A Meta Developer app, Facebook Page admin access, Instagram Professional account linked to that Page, OAuth permissions and any required App Review are controlled by Meta.
 - The scheduler uses a public-repository GitHub Actions cron (every 5 minutes) to call the Vercel endpoint. GitHub may delay scheduled runs; it is not an exact-time guarantee.
 - Vercel and Supabase free tiers have quotas. This design must stay within those quotas; never upgrade or enable billing without the owner's explicit approval.
-- No AI API is called. Caption generation from poster images is not implemented in this backend; the user must review/edit the caption before scheduling.
+- Poster OCR uses the free open-source Tesseract.js Hindi+English language data in the browser. It extracts visible text and makes a rule-based title/caption/hashtag draft; it is not a generative AI model and may misread low-quality posters. The user must review/edit the draft before scheduling. No paid AI API is called.
 
 ## 1. Apply Supabase SQL
 Run `supabase/migrations/20270102020000_meta_poster_scheduler.sql` in the Supabase SQL Editor. Do not skip the earlier project migrations.
