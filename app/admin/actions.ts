@@ -71,3 +71,31 @@ export async function reviewPayment(paymentId: string, approve: boolean, note: s
     return { ok: false, message: error instanceof Error ? error.message : "पेमेंट अपडेट नहीं हुआ।" };
   }
 }
+
+
+export async function consumeVideoCredit() {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("वीडियो बनाने के लिए लॉगिन करें।");
+    const { data, error } = await supabase.rpc("consume_video_credit");
+    if (error) throw error;
+    return { ok: true, reference: String(data), message: "1 वीडियो क्रेडिट इस्तेमाल हुआ।" };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "क्रेडिट जाँच नहीं हो पाई।" };
+  }
+}
+
+export async function refundVideoCredit(reference: string) {
+  try {
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) throw new Error("लॉगिन सत्र समाप्त हो गया।");
+    const { error } = await supabase.rpc("refund_video_credit", { p_reference: reference });
+    if (error) throw error;
+    revalidatePath("/dashboard");
+    return { ok: true, message: "असफल वीडियो का क्रेडिट वापस कर दिया गया।" };
+  } catch (error) {
+    return { ok: false, message: error instanceof Error ? error.message : "क्रेडिट वापस नहीं हो पाया।" };
+  }
+}
