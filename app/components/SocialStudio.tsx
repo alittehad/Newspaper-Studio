@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { createSupabaseBrowserClient } from "@/utils/supabase/client";
 import Link from "next/link";
 import BusinessProfile from "./BusinessProfile";
 
@@ -16,6 +17,26 @@ export default function SocialStudio() {
   const [hashtags, setHashtags] = useState("#ZARAiStudio #Business");
   const [notice, setNotice] = useState("");
   const [activeTab, setActiveTab] = useState("dashboard");
+
+  useEffect(() => {
+    let alive = true;
+    async function loadBusinessName() {
+      try {
+        const supabase = createSupabaseBrowserClient();
+        const { data: userData } = await supabase.auth.getUser();
+        if (!userData.user) return;
+        const { data } = await supabase.from("business_profiles")
+          .select("business_name")
+          .eq("user_id", userData.user.id)
+          .maybeSingle();
+        if (alive && data?.business_name) setBusiness(current => current.trim() ? current : data.business_name);
+      } catch {
+        // The profile migration may not be applied yet; manual entry remains available.
+      }
+    }
+    void loadBusinessName();
+    return () => { alive = false; };
+  }, []);
 
   const previewText = useMemo(() => caption.trim() || "आपकी पोस्ट का कैप्शन यहाँ दिखाई देगा।", [caption]);
 
@@ -101,7 +122,7 @@ export default function SocialStudio() {
             <div className="social-compose-grid">
               <div className="social-card">
                 <div className="social-card-title"><span className="social-icon">02</span><div><h3>पोस्ट का कंटेंट</h3><p>अपनी जानकारी डालें; गलत कीमत या ऑफर अपने-आप नहीं जोड़े जाएँगे।</p></div></div>
-                <label className="social-field">बिजनेस / दुकान का नाम<input value={business} onChange={e=>setBusiness(e.target.value)} placeholder="जैसे: आपका बिजनेस नाम"/></label>
+                <label className="social-field">बिजनेस / दुकान का नाम<input value={business} onChange={e=>setBusiness(e.target.value)} placeholder="जैसे: आपका बिजनेस नाम"/></label>\n                <p className="social-small-note">सेव की गई बिजनेस प्रोफाइल उपलब्ध होने पर नाम यहाँ अपने-आप भरेगा।</p>
                 <label className="social-field">पोस्ट का विषय<textarea value={topic} onChange={e=>setTopic(e.target.value)} rows={3} placeholder="जैसे: हमारे नए कलेक्शन की जानकारी..."/></label>
                 <button className="social-primary" onClick={makeDraft}>✦ शुरुआती कैप्शन ड्राफ्ट बनाएँ</button>
                 <p className="social-small-note">यह अभी टेम्पलेट-आधारित ड्राफ्ट है, वास्तविक AI जनरेशन नहीं।</p>
