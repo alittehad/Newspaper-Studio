@@ -5,8 +5,11 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) {
-    if (request.nextUrl.pathname === "/live-studio" || request.nextUrl.pathname.startsWith("/live-studio/")) {
-      return NextResponse.redirect(new URL("/login", request.url));
+    const protectedPaths = ["/studio", "/dashboard", "/admin", "/live-studio", "/newspaper-editor"];
+    if (protectedPaths.some((path) => request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(path + "/"))) {
+      const destination = new URL("/login", request.url);
+      destination.searchParams.set("error", "auth-config");
+      return NextResponse.redirect(destination);
     }
     return NextResponse.next({ request });
   }
