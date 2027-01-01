@@ -4,7 +4,7 @@
 - The app code does not make Meta approval automatic. A Meta Developer app, Facebook Page admin access, Instagram Professional account linked to that Page, OAuth permissions and any required App Review are controlled by Meta.
 - The scheduler uses a public-repository GitHub Actions cron (every 5 minutes) to call the Vercel endpoint. GitHub may delay scheduled runs; it is not an exact-time guarantee.
 - Vercel and Supabase free tiers have quotas. This design must stay within those quotas; never upgrade or enable billing without the owner's explicit approval.
-- Poster OCR uses the free open-source Tesseract.js Hindi+English language data in the browser. It extracts visible text and makes a rule-based title/caption/hashtag draft; it is not a generative AI model and may misread low-quality posters. The user must review/edit the draft before scheduling. No paid AI API is called.
+- Poster drafting can use the Gemini Developer API through Google AI Studio's Free Tier. It reads the poster image directly and generates the extracted text, title, caption and hashtags. Free-tier model access and rate limits vary and can change; when the quota is exhausted the app stops and does not fall back to paid usage. The unpaid service may use prompts and outputs to improve Google products, so do not upload confidential or sensitive material. Review all names, dates, places and claims before scheduling. No paid API or billing account is required for the free tier.
 
 ## 1. Apply Supabase SQL
 Run `supabase/migrations/20270102020000_meta_poster_scheduler.sql` in the Supabase SQL Editor. Do not skip the earlier project migrations.
@@ -40,3 +40,14 @@ Log into ZARA AI STUDIO, open Account Connection and connect a Facebook user who
 - User-facing rows are protected by Supabase RLS.
 - Publishing requires the cron bearer secret.
 - Never commit secrets or use personal Facebook/Instagram passwords in the app.
+
+
+## 6. Configure Gemini poster understanding (free tier only)
+1. Open https://aistudio.google.com/ and sign in with a Google account.
+2. Create a Gemini API key for a project on the Free Tier. Do not link a billing account, choose a paid tier, or enable paid usage.
+3. In Vercel > Project > Settings > Environment Variables, add:
+   - `GEMINI_API_KEY` = the key from AI Studio (server-side only; do not use a `NEXT_PUBLIC_` name).
+   - `GEMINI_MODEL` = `gemini-3.8-flash` (optional; default in code).
+4. Redeploy after adding the variable. Keep the project on Free Tier. Never paste the key into chat or commit it to GitHub.
+
+The app sends the uploaded poster image to Gemini for multimodal understanding. Google may process content sent through the unpaid service to improve its products; do not upload confidential personal data. Free-tier quotas are limited and may change. HTTP 429 means the limit was reached; the app will stop without attempting paid usage. If the model is unavailable for the user's project, check the current model and quota shown in AI Studio.
