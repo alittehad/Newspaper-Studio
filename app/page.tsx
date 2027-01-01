@@ -6,7 +6,7 @@ type ChannelState = { connected: boolean; channel?: Channel | null; error?: stri
 export default function Home() {
   const [channel,setChannel]=useState<ChannelState>({connected:false}); const [checking,setChecking]=useState(true);
   const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [tags,setTags]=useState(""); const [privacy,setPrivacy]=useState("public"); const [scheduleAt,setScheduleAt]=useState("");
-  const [video,setVideo]=useState<File|null>(null); const [uploading,setUploading]=useState(false); const [scriptTopic,setScriptTopic]=useState(""); const [scriptLanguage,setScriptLanguage]=useState("Hindi"); const [scriptTone,setScriptTone]=useState("समाचार"); const [scriptText,setScriptText]=useState(""); const [thumbHeadline,setThumbHeadline]=useState(""); const [thumbSubline,setThumbSubline]=useState("पूरी खबर देखें"); const canvasRef=useRef<HTMLCanvasElement>(null); const [progress,setProgress]=useState(0); const [generatingVideo,setGeneratingVideo]=useState(false); const [aiGenerating,setAiGenerating]=useState(false); const [message,setMessage]=useState(""); const [error,setError]=useState(""); const fileRef=useRef<HTMLInputElement>(null);
+  const [video,setVideo]=useState<File|null>(null); const [uploading,setUploading]=useState(false); const [voiceover,setVoiceover]=useState<File|null>(null); const [recordingVoice,setRecordingVoice]=useState(false); const voiceRecorderRef=useRef<MediaRecorder|null>(null); const voiceChunksRef=useRef<Blob[]>([]); const voiceStreamRef=useRef<MediaStream|null>(null); const [scriptTopic,setScriptTopic]=useState(""); const [scriptLanguage,setScriptLanguage]=useState("Hindi"); const [scriptTone,setScriptTone]=useState("समाचार"); const [scriptText,setScriptText]=useState(""); const [thumbHeadline,setThumbHeadline]=useState(""); const [thumbSubline,setThumbSubline]=useState("पूरी खबर देखें"); const canvasRef=useRef<HTMLCanvasElement>(null); const [progress,setProgress]=useState(0); const [generatingVideo,setGeneratingVideo]=useState(false); const [aiGenerating,setAiGenerating]=useState(false); const [message,setMessage]=useState(""); const [error,setError]=useState(""); const fileRef=useRef<HTMLInputElement>(null);
   async function refreshChannel(){setChecking(true);try{const r=await fetch("/api/youtube/status",{cache:"no-store"});const d=await r.json();setChannel(d);if(d.error)setError(d.error);}catch{setChannel({connected:false});}finally{setChecking(false);}}
   useEffect(()=>{refreshChannel();const p=new URLSearchParams(window.location.search);if(p.get("youtube_connected"))setMessage("YouTube चैनल सफलतापूर्वक कनेक्ट हो गया।");if(p.get("youtube_error"))setError("YouTube कनेक्शन पूरा नहीं हुआ। Google OAuth सेटिंग जाँचें।");if(p.has("youtube_connected")||p.has("youtube_error"))window.history.replaceState({},"","/");},[]);
   useEffect(()=>{drawThumbnail();},[thumbHeadline,thumbSubline]);
@@ -43,13 +43,36 @@ export default function Home() {
     window.speechSynthesis.speak(utterance);
   }
   function stopVoice(){if(typeof window!=="undefined"&&"speechSynthesis" in window){window.speechSynthesis.cancel();setMessage("आवाज़ रोक दी गई।");}}
+  async function startVoiceRecording(){
+    if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"){setError("इस ब्राउज़र में माइक्रोफोन रिकॉर्डिंग उपलब्ध नहीं है। Chrome या Edge इस्तेमाल करें।");return;}
+    try{
+      const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      const mimeType=["audio/webm;codecs=opus","audio/webm","audio/mp4"].find(type=>MediaRecorder.isTypeSupported(type));
+      const recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream);
+      voiceChunksRef.current=[];
+      recorder.ondataavailable=event=>{if(event.data.size)voiceChunksRef.current.push(event.data);};
+      recorder.onerror=()=>{setError("आवाज़ रिकॉर्ड नहीं हो पाई। माइक्रोफोन अनुमति जाँचें।");setRecordingVoice(false);stream.getTracks().forEach(track=>track.stop());};
+      recorder.onstop=()=>{
+        const blob=new Blob(voiceChunksRef.current,{type:recorder.mimeType||"audio/webm"});
+        if(blob.size>0)setVoiceover(new File([blob],"hindi-voiceover"+(blob.type.includes("mp4")?".m4a":".webm"),{type:blob.type}));
+        stream.getTracks().forEach(track=>track.stop());
+        voiceStreamRef.current=null;
+        setRecordingVoice(false);
+        setMessage(blob.size>0?"आपकी आवाज़ रिकॉर्ड हो गई। अब इसे वीडियो में जोड़ सकते हैं।":"रिकॉर्डिंग खाली है। फिर कोशिश करें।");
+      };
+      voiceRecorderRef.current=recorder;voiceStreamRef.current=stream;recorder.start();
+      setRecordingVoice(true);setError("");setMessage("अपनी स्क्रिप्ट पढ़कर बोलें। पूरा होने पर रिकॉर्डिंग रोकें।");
+    }catch(err){setError(err instanceof Error?err.message:"माइक्रोफोन की अनुमति नहीं मिली।");}
+  }
+  function stopVoiceRecording(){if(voiceRecorderRef.current&&voiceRecorderRef.current.state!=="inactive")voiceRecorderRef.current.stop();}
+  function chooseVoiceover(file?:File){setError("");if(!file){setVoiceover(null);return;}if(!file.type.startsWith("audio/")){setError("कृपया MP3, WAV, M4A या WebM ऑडियो फाइल चुनें।");return;}setVoiceover(file);setMessage("आवाज़ की फाइल तैयार है। इसे वीडियो में जोड़ा जाएगा।");}
   async function createAutoVideo(){
     const topic=scriptTopic.trim();
     if(!topic){setError("पहले वीडियो का विषय लिखें।");return;}
     if(typeof MediaRecorder==="undefined"){setError("इस ब्राउज़र में वीडियो रिकॉर्डिंग समर्थित नहीं है। Chrome या Edge का नया संस्करण इस्तेमाल करें।");return;}
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
     const ctx=canvas.getContext("2d");if(!ctx){setError("वीडियो कैनवास शुरू नहीं हो पाया।");return;}
-    const scriptParts=scriptText.split(/\n+/).map(part=>part.replace(/^\[[^\]]+\]$/,"").trim()).filter(part=>part.length>25);
+    const scriptParts=scriptText.split(/\\n+/).map(part=>part.replace(/^\\[[^\\]]+\\]$/,"").trim()).filter(part=>part.length>25);
     const sceneBodies=scriptParts.length?scriptParts.slice(0,5):[
       topic,topic+" से जुड़ी मुख्य जानकारी और घटनाक्रम।",
       "इस विषय से जुड़े तथ्य, तारीख और संबंधित पक्षों के बयान।",
@@ -58,42 +81,70 @@ export default function Home() {
     ];
     const headings=["आज की बड़ी खबर","मुख्य जानकारी","जरूरी तथ्य","जनता पर असर","ZARA NEWS UPDATE"];
     const scenes=sceneBodies.map((body,index)=>({heading:headings[index]||"ZARA NEWS UPDATE",body}));
-    const stream=canvas.captureStream(24);
-    const mimeType=["video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
-    if(!mimeType){stream.getTracks().forEach(t=>t.stop());setError("इस ब्राउज़र में WebM रिकॉर्डिंग समर्थित नहीं है।");return;}
-    const recorder=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:2500000});
-    const chunks:BlobPart[]=[];
-    recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
-    setGeneratingVideo(true);setError("");setMessage("वीडियो तैयार हो रहा है। कृपया इस टैब को खुला रखें…");
+    let stream:MediaStream|null=null;let audioContext:AudioContext|null=null;let audioUrl:string|undefined;
+    let audioElement:HTMLAudioElement|null=null;
+    setGeneratingVideo(true);setError("");setMessage(voiceover?"आवाज़ और न्यूज़ स्लाइड वाला वीडियो तैयार हो रहा है…":"वीडियो तैयार हो रहा है…");
     try{
-      const started=Date.now();const sceneDuration=5000;const total=sceneDuration*scenes.length;
+      let audioDestination:MediaStreamAudioDestinationNode|null=null;
+      if(voiceover){
+        audioUrl=URL.createObjectURL(voiceover);
+        audioElement=new Audio(audioUrl);audioElement.preload="auto";
+        await new Promise<void>((resolve,reject)=>{
+          audioElement!.onloadedmetadata=()=>resolve();
+          audioElement!.onerror=()=>reject(new Error("ऑडियो फाइल पढ़ी नहीं जा सकी। MP3 या WAV फाइल इस्तेमाल करें।"));
+          audioElement!.load();
+        });
+        if(!Number.isFinite(audioElement.duration)||audioElement.duration<=0)throw new Error("ऑडियो की अवधि पढ़ी नहीं जा सकी।");
+        audioContext=new AudioContext();
+        const source=audioContext.createMediaElementSource(audioElement);
+        audioDestination=audioContext.createMediaStreamDestination();
+        source.connect(audioDestination);
+      }
+      stream=canvas.captureStream(24);
+      const outputStream=new MediaStream([...stream.getVideoTracks(),...(audioDestination?.stream.getAudioTracks()||[])]);
+      const mimeType=["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"].find(type=>MediaRecorder.isTypeSupported(type));
+      if(!mimeType)throw new Error("इस ब्राउज़र में WebM रिकॉर्डिंग समर्थित नहीं है।");
+      const recorder=new MediaRecorder(outputStream,{mimeType,videoBitsPerSecond:2500000});
+      const chunks:BlobPart[]=[];
+      recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
+      const sceneDuration=audioElement?Math.max(5000,Math.ceil(audioElement.duration*1000/scenes.length)):5000;
+      const total=sceneDuration*scenes.length;
       const draw=()=>{
         const elapsed=Date.now()-started;const index=Math.min(scenes.length-1,Math.floor(elapsed/sceneDuration));const scene=scenes[index];
         const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#101827");g.addColorStop(1,"#7f1d2d");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);
         ctx.fillStyle="#dc263d";ctx.fillRect(0,0,1280,92);ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.fillText("ZARA NEWS",54,62);
         ctx.fillStyle="#facc15";ctx.fillRect(55,145,14,420);ctx.fillStyle="#fff";ctx.font="bold 68px Arial";ctx.fillText(scene.heading,100,245);
-        ctx.font="bold 48px Arial";const words=scene.body.split(/\s+/);let lines:string[]=[];let line="";
+        ctx.font="bold 48px Arial";const words=scene.body.split(/\\s+/);let lines:string[]=[];let line="";
         for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1050&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);
-        lines.slice(0,4).forEach((v,i)=>ctx.fillText(v,100,345+i*68));
+        lines.slice(0,4).forEach((value,index)=>ctx.fillText(value,100,345+index*68));
         ctx.fillStyle="#facc15";ctx.fillRect(0,650,1280,70);ctx.fillStyle="#111827";ctx.font="bold 30px Arial";ctx.fillText("खबर की पुष्टि करें • ZARA NEWS",48,696);
         if(elapsed<total)requestAnimationFrame(draw);
       };
-      draw();
+      const started=Date.now();draw();
       await new Promise<void>((resolve,reject)=>{
         recorder.onerror=()=>reject(new Error("वीडियो रिकॉर्डिंग में समस्या आई।"));
         recorder.onstop=()=>resolve();
         recorder.start(250);
-        window.setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop();},total+250);
+        const finish=()=>{if(recorder.state!=="inactive")recorder.stop();};
+        if(audioElement&&audioContext){
+          audioContext.resume().then(()=>audioElement!.play()).catch(()=>reject(new Error("ऑडियो प्ले नहीं हो पाया।")));
+        }
+        window.setTimeout(finish,total+1000);
       });
       const blob=new Blob(chunks,{type:mimeType});
-      stream.getTracks().forEach(t=>t.stop());
       if(blob.size<1000)throw new Error("वीडियो फाइल खाली बनी। फिर कोशिश करें।");
-      const file=new File([blob],"auto-news-video.webm",{type:"video/webm"});
-      chooseVideo(file);setTitle(topic.slice(0,100));setDescription("इस वीडियो में "+topic+" से जुड़ी जानकारी दी गई है। प्रकाशित करने से पहले सभी तथ्यों की पुष्टि करें।");
-      setMessage("वीडियो तैयार है। अब शीर्षक/विवरण जाँचें और YouTube पर अपलोड करें।");
+      const file=new File([blob],"zara-news-video.webm",{type:"video/webm"});
+      chooseVideo(file);setTitle(topic.slice(0,100));
+      if(!description.trim())setDescription("इस वीडियो में "+topic+" से जुड़ी जानकारी दी गई है। प्रकाशित करने से पहले सभी तथ्यों की पुष्टि करें।");
+      setMessage(voiceover?"आवाज़ सहित वीडियो तैयार है। अब शीर्षक/विवरण जाँचें और YouTube पर अपलोड करें।":"वीडियो तैयार है। इसमें आवाज़ नहीं है; अपनी आवाज़ रिकॉर्ड या अपलोड करके फिर बनाएँ।");
       document.getElementById("upload")?.scrollIntoView({behavior:"smooth",block:"start"});
     }catch(err){setError(err instanceof Error?err.message:"वीडियो तैयार नहीं हो पाया।");}
-    finally{setGeneratingVideo(false);stream.getTracks().forEach(t=>t.stop());}
+    finally{
+      setGeneratingVideo(false);
+      stream?.getTracks().forEach(track=>track.stop());
+      if(audioContext)await audioContext.close().catch(()=>undefined);
+      if(audioUrl)URL.revokeObjectURL(audioUrl);
+    }
   }
   function drawThumbnail(){const canvas=canvasRef.current;if(!canvas){return;}const ctx=canvas.getContext("2d");if(!ctx)return;const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#111827");g.addColorStop(1,"#8f1728");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);ctx.fillStyle="#e11d36";ctx.fillRect(0,0,1280,100);ctx.fillStyle="#fff";ctx.font="bold 48px Arial";ctx.fillText("NEWS UPDATE",60,66);ctx.fillStyle="#facc15";ctx.fillRect(60,145,18,420);ctx.fillStyle="#fff";ctx.font="bold 76px Arial";const words=(thumbHeadline.trim()||"आज की बड़ी खबर").split(/\s+/);let lines=[],line="";for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1080&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);lines.slice(0,3).forEach((v,i)=>ctx.fillText(v,105,260+i*105));ctx.fillStyle="#facc15";ctx.font="bold 38px Arial";ctx.fillText(thumbSubline.slice(0,55),105,625);}
   function downloadThumbnail(){drawThumbnail();const canvas=canvasRef.current;if(!canvas)return;const a=document.createElement("a");a.href=canvas.toDataURL("image/png");a.download="youtube-thumbnail.png";a.click();}
@@ -123,10 +174,10 @@ export default function Home() {
           </form>
         </section>
         <section className="yt-panel" id="workflow"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✦</span><div><h3>AI न्यूज़ स्क्रिप्ट जनरेटर</h3><p>AI से स्क्रिप्ट, YouTube शीर्षक, विवरण, टैग और थंबनेल टेक्स्ट बनवाएँ।</p></div></div><span className="yt-chip connected">GROQ AI</span></div><div className="yt-form-grid"><label className="yt-full-field">वीडियो का विषय<input value={scriptTopic} onChange={e=>setScriptTopic(e.target.value)} placeholder="जैसे: शहर में नई सड़क परियोजना"/></label><label>भाषा<select value={scriptLanguage} onChange={e=>setScriptLanguage(e.target.value)}><option>Hindi</option><option>Urdu</option><option>English</option></select></label><label>प्रस्तुति शैली<select value={scriptTone} onChange={e=>setScriptTone(e.target.value)}><option>समाचार</option><option>व्याख्यात्मक</option><option>दोस्ताना</option></select></label></div><button type="button" className="yt-primary-button" onClick={createScript} disabled={aiGenerating}>{aiGenerating?"AI स्क्रिप्ट बना रहा है…":"✦ AI से स्क्रिप्ट बनाएं →"}</button>{error&&<div className="yt-message error">{error}</div>}{message&&<div className="yt-message success">{message}</div>}<p className="yt-auto-note">AI कनेक्शन के लिए Vercel में GROQ_API_KEY जोड़ना जरूरी है। AI की बनाई खबर को तथ्य-जाँच के बाद ही प्रकाशित करें। मुफ्त API पर उपयोग की सीमा लागू होती है।</p>{scriptText&&<div className="yt-script-result"><textarea rows={13} value={scriptText} onChange={e=>setScriptText(e.target.value)}/><div className="yt-script-actions"><button type="button" className="yt-outline-button" onClick={()=>navigator.clipboard?.writeText(scriptText)}>स्क्रिप्ट कॉपी करें</button><button type="button" className="yt-outline-button" onClick={previewVoice}>आवाज़ सुनें</button><button type="button" className="yt-outline-button" onClick={stopVoice}>आवाज़ रोकें</button></div></div>}</section>
-        <section className="yt-panel" id="auto-video"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✦</span><div><h3>ऑटो वीडियो मेकर — मुफ्त</h3><p>विषय से 5 सीन का वीडियो अपने ब्राउज़र में बनाएँ और सीधे अपलोड सेक्शन में भेजें।</p></div></div><span className="yt-chip connected">BROWSER-BASED</span></div><p className="yt-auto-note">यह शुरुआती टेम्पलेट-आधारित वीडियो है: यह आपकी लिखी/तैयार स्क्रिप्ट से स्लाइड और टेक्स्ट वाला WebM वीडियो बनाएगा। आवाज़ का प्रीव्यू ब्राउज़र में अलग से सुन सकते हैं; वह वीडियो में रिकॉर्ड नहीं होती। AI तस्वीरें और AI आवाज़ अभी शामिल नहीं हैं।</p><button type="button" className="yt-primary-button" onClick={createAutoVideo} disabled={generatingVideo}>{generatingVideo?"वीडियो बनाया जा रहा है…":"✦ विषय से वीडियो बनाएं"}</button></section>
+        <section className="yt-panel" id="auto-video"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✦</span><div><h3>ऑटो वीडियो मेकर — मुफ्त</h3><p>AI स्क्रिप्ट, न्यूज़ स्लाइड और आपकी रिकॉर्ड की हुई आवाज़ को एक वीडियो में जोड़ें।</p></div></div><span className="yt-chip connected">BROWSER-BASED</span></div><p className="yt-auto-note">पहले अपनी स्क्रिप्ट पढ़कर आवाज़ रिकॉर्ड करें या पहले से बनी हिंदी ऑडियो फाइल चुनें। वीडियो में आवाज़ अपने आप जुड़ जाएगी। यह तरीका मुफ्त है और ऑडियो आपके ब्राउज़र में प्रोसेस होता है।</p><div className="yt-script-actions"><button type="button" className="yt-outline-button" onClick={startVoiceRecording} disabled={recordingVoice||generatingVideo}>🎙 अपनी आवाज़ रिकॉर्ड करें</button><button type="button" className="yt-outline-button" onClick={stopVoiceRecording} disabled={!recordingVoice}>रिकॉर्डिंग रोकें</button><label className="yt-choose-button">ऑडियो फाइल चुनें<input type="file" accept="audio/*" hidden onChange={event=>chooseVoiceover(event.target.files?.[0])}/></label></div>{recordingVoice&&<div className="yt-message success">रिकॉर्डिंग चालू है — स्क्रिप्ट पढ़कर बोलें।</div>}{voiceover&&<div className="yt-message success">आवाज़ तैयार: {voiceover.name} ({(voiceover.size/1024/1024).toFixed(2)} MB) <button type="button" className="yt-outline-button" onClick={()=>setVoiceover(null)}>हटाएँ</button></div>}<button type="button" className="yt-primary-button" onClick={createAutoVideo} disabled={generatingVideo||recordingVoice}>{generatingVideo?"वीडियो बनाया जा रहा है…":"✦ आवाज़ सहित वीडियो बनाएं"}</button><p className="yt-auto-note">ध्यान दें: Groq का वर्तमान TTS हिंदी आवाज़ नहीं देता। इसलिए इस मुफ्त संस्करण में अपनी आवाज़ रिकॉर्ड करें या हिंदी वॉइसओवर फाइल अपलोड करें। ब्राउज़र का “आवाज़ सुनें” बटन केवल प्रीव्यू है।</p></section>
         <section className="yt-panel"><div className="yt-panel-heading"><div><span className="yt-panel-icon">▣</span><div><h3>YouTube थंबनेल मेकर</h3><p>1280 × 720 PNG थंबनेल बनाएँ — बिना किसी paid API के।</p></div></div><span className="yt-chip connected">AVAILABLE</span></div><div className="yt-form-grid"><label className="yt-full-field">मुख्य हेडलाइन<input value={thumbHeadline} onChange={e=>setThumbHeadline(e.target.value)} maxLength={100} placeholder="आज की बड़ी खबर"/></label><label className="yt-full-field">छोटी लाइन<input value={thumbSubline} onChange={e=>setThumbSubline(e.target.value)} maxLength={55}/></label></div><canvas ref={canvasRef} width={1280} height={720} className="yt-thumb-canvas"/><button type="button" className="yt-primary-button" onClick={downloadThumbnail}>PNG थंबनेल डाउनलोड करें ↓</button></section>
         <section className="yt-panel"><div className="yt-panel-heading"><div><span className="yt-panel-icon">✂</span><div><h3>वीडियो ट्रिमर</h3><p>वीडियो का शुरुआती और अंतिम हिस्सा चुनकर नया क्लिप तैयार करें।</p></div></div><span className="yt-chip connected">BROWSER TOOL</span></div><VideoTrimmer onExport={(file)=>chooseVideo(file)} /></section>
-        <div className="yt-footnote">अभी: YouTube कनेक्शन, अपलोड/शेड्यूलिंग, टेम्पलेट स्क्रिप्ट ड्राफ्ट और PNG थंबनेल। वास्तविक AI जनरेशन, वीडियो में आवाज़ मिलाना, AI तस्वीरें और बैकग्राउंड ऑटोमेशन शामिल नहीं हैं।</div>
+        <div className="yt-footnote">अभी: YouTube कनेक्शन, अपलोड/शेड्यूलिंग, Groq AI स्क्रिप्ट, PNG थंबनेल और ब्राउज़र में आवाज़ रिकॉर्ड/अपलोड करके स्लाइड वीडियो में ऑडियो जोड़ना। AI तस्वीरें और बैकग्राउंड ऑटोमेशन शामिल नहीं हैं।</div>
       </div>
     </section><footer className="yt-footer">YouTube AI Studio <span>•</span> बाद में इसी सिस्टम में Facebook और Instagram जोड़े जा सकेंगे।</footer>
   </main>;
