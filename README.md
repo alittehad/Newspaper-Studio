@@ -58,3 +58,15 @@ Open `http://localhost:3000`. For local OAuth, register `http://localhost:3000/a
 ## Future expansion
 
 Facebook and Instagram agents can be added later without replacing the YouTube dashboard.
+
+
+## ZARA NEWS REEL STUDIO multi-user foundation
+
+- Public landing page at `/`; email/password sign-up and login at `/login`.
+- Supabase SSR session handling protects `/dashboard`, `/studio`, and `/admin`.
+- User dashboard at `/dashboard`; admin overview at `/admin`.
+- Run `supabase/schema.sql` once in the existing Supabase project's SQL Editor before enabling sign-ups. It creates user profiles, private studio projects, credit ledger, subscription records and row-level security.
+- New accounts receive 3 starter credits. A database function consumes one credit per video; it is not yet wired to video rendering.
+- Admin setup: after registering your own account, run the commented SQL statement at the bottom of `supabase/schema.sql` with your own email address.
+- Payment collection, recurring billing, paid credit top-ups, and final branding selector are not activated yet. They require payment provider credentials and a verified server-side payment webhook. No money is collected by this release.
+- Supabase email/password auth is used; configure the Supabase Auth Site URL and Redirect URLs to include the deployed site origin and `/auth/callback`.
