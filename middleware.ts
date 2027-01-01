@@ -5,7 +5,7 @@ export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) {
-    const protectedPaths = ["/studio", "/dashboard", "/admin", "/live-studio", "/newspaper-editor"];
+    const protectedPaths = ["/studio", "/dashboard", "/admin", "/live-studio"];
     if (protectedPaths.some((path) => request.nextUrl.pathname === path || request.nextUrl.pathname.startsWith(path + "/"))) {
       const destination = new URL("/login", request.url);
       destination.searchParams.set("error", "auth-config");
@@ -43,7 +43,7 @@ export async function middleware(request: NextRequest) {
     }
   }
   const liveStudioPath = request.nextUrl.pathname === "/live-studio" || request.nextUrl.pathname.startsWith("/live-studio/");
-  const protectedPath = ["/studio", "/dashboard", "/admin", "/live-studio", "/newspaper-editor"].some((path) => request.nextUrl.pathname.startsWith(path));
+  const protectedPath = ["/studio", "/dashboard", "/admin", "/live-studio"].some((path) => request.nextUrl.pathname.startsWith(path));
   if (protectedPath && !user) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/login";
