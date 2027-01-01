@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
 import Link from "next/link";
 import BusinessProfile from "./BusinessProfile";
+import PosterScheduler from "./PosterScheduler";
 
 type Platform = "instagram" | "facebook";
 type Format = "post" | "story" | "reel";
@@ -91,6 +92,7 @@ export default function SocialStudio() {
           <div className="social-side-label">WORKSPACE</div>
           <button className={activeTab === "dashboard" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("dashboard")}>▦ यूज़र डैशबोर्ड</button>
           <button className={activeTab === "create" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("create")}>✦ पोस्ट बनाएँ</button>
+          <button className={activeTab === "poster" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("poster")}>▣ पोस्टर शेड्यूलर</button>
           <button className={activeTab === "accounts" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("accounts")}>◎ अकाउंट कनेक्शन</button>
           <button className={activeTab === "business" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("business")}>▣ बिजनेस प्रोफाइल</button>
           <div className="social-sidebar-note"><b>आपके नियंत्रण में</b><p>कोई पोस्ट अपने-आप प्रकाशित नहीं होगी। पहले प्रीव्यू और आपकी मंजूरी जरूरी होगी।</p></div>
@@ -103,6 +105,7 @@ export default function SocialStudio() {
               <button className="social-service-card" onClick={() => { setFormat("reel"); setActiveTab("create"); }}><span className="social-service-symbol">▶</span><b>रील क्रिएटर</b><small>रील का विषय, कैप्शन और कवर प्रीव्यू तैयार करें।</small><em>सेवा खोलें →</em></button>
               <button className="social-service-card" onClick={() => { setFormat("story"); setActiveTab("create"); }}><span className="social-service-symbol">▣</span><b>स्टोरी क्रिएटर</b><small>Instagram और Facebook स्टोरी का ड्राफ्ट बनाएँ।</small><em>सेवा खोलें →</em></button>
               <button className="social-service-card" onClick={() => setActiveTab("create")}><span className="social-service-symbol">✎</span><b>कैप्शन और हैशटैग</b><small>पोस्ट के लिए टेक्स्ट लिखें, एडिट करें और कॉपी करें।</small><em>सेवा खोलें →</em></button>
+              <button className="social-service-card" onClick={() => setActiveTab("poster")}><span className="social-service-symbol">▣</span><b>पोस्टर शेड्यूलर</b><small>अलग-अलग दिनों के पोस्टर अपलोड करें और तारीख-समय का प्लान बनाएँ।</small><em>सेवा खोलें →</em></button>
               <button className="social-service-card" onClick={() => setActiveTab("accounts")}><span className="social-service-symbol">◎</span><b>सोशल अकाउंट कनेक्शन</b><small>Instagram Professional और Facebook Page कनेक्शन सेटअप।</small><em>सेवा खोलें →</em></button>
               <button className="social-service-card" onClick={() => setActiveTab("business")}><span className="social-service-symbol">▤</span><b>बिजनेस प्रोफाइल</b><small>अपने बिजनेस का नाम, जानकारी और संपर्क विवरण रखें।</small><em>सेवा खोलें →</em></button>
               <div className="social-service-card upcoming" aria-disabled="true"><span className="social-service-symbol">▶</span><b>YouTube स्टूडियो</b><small>वीडियो अपलोड, चैनल मैनेजमेंट, थंबनेल और शेड्यूलिंग।</small><em>बाद में चालू होगा · अभी बंद</em></div>
@@ -142,6 +145,7 @@ export default function SocialStudio() {
             </div>
             {notice && <div className="social-notice">{notice}</div>}
           </>}
+          {activeTab === "poster" && <PosterScheduler />}
           {activeTab === "accounts" && <div className="social-card">
             <div className="social-heading"><div><div className="social-eyebrow">OFFICIAL META CONNECTION</div><h2>अकाउंट कनेक्शन</h2><p>Meta के आधिकारिक OAuth से अकाउंट जोड़ेंगे। पासवर्ड कभी नहीं माँगा जाएगा।</p></div></div>
             <div className="social-account-row"><span className="social-account-logo insta">◎</span><div><b>Instagram Professional</b><small>Business या Creator अकाउंट आवश्यक है।</small></div><span className="social-status pending">सेटअप बाकी</span></div>
