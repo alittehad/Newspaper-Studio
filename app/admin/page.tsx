@@ -36,7 +36,7 @@ export default async function AdminPage() {
 
   return <main style={{ minHeight: "100vh", background: "#0a1220", color: "#fff", padding: "28px max(16px,calc((100vw - 1200px)/2))" }}>
     <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
-      <div><Link href="/dashboard" style={{ color: "#f4c45d", textDecoration: "none" }}>← Creator Dashboard</Link><h1 style={{ fontSize: 34, margin: "14px 0 4px" }}>ZARA Admin Dashboard</h1><p style={muted}>सुरक्षित कंट्रोल सेंटर · Admin: {user.email}</p></div>
+      <div><Link href="/dashboard" style={{ color: "#f4c45d", textDecoration: "none" }}>← Creator Dashboard</Link><h1 style={{ fontSize: 34, margin: "14px 0 4px" }}>ZARA NEWS STUDIO · Admin Dashboard</h1><p style={muted}>सुरक्षित कंट्रोल सेंटर · Admin: {user.email}</p></div>
       <span style={{ background: "#14532d", color: "#bbf7d0", borderRadius: 30, padding: "7px 12px", fontWeight: 800 }}>ADMIN ACCESS</span>
     </header>
 
