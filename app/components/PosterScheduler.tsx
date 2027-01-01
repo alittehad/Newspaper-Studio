@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
-import { createWorker } from "tesseract.js";
 
 type Channel = "instagram" | "facebook";
 type MetaAccount = { id: string; page_id: string; page_name: string; instagram_user_id: string | null; instagram_username: string | null };
@@ -66,22 +65,22 @@ export default function PosterScheduler() {
   async function readPosterText() {
     if (!file) { setNotice("पहले पोस्टर अपलोड करें।"); return; }
     setReading(true);
-    let worker: Awaited<ReturnType<typeof createWorker>> | null = null;
     try {
-      worker = await createWorker("hin+eng");
-      const result = await worker.recognize(file);
-      const extracted = result.data.text.trim();
-      if (!extracted) throw new Error("पोस्टर से पढ़ने योग्य टेक्स्ट नहीं मिला।");
-      setTopic(extracted);
-      const draft = captionDraft(extracted, business);
-      setTitle(draft.title);
-      setCaption(draft.caption);
-      setHashtags(draft.hashtags);
-      setNotice("पोस्टर से हिंदी/English टेक्स्ट पढ़कर Title, Caption और hashtags का ड्राफ्ट बना दिया। यह मुफ्त OCR + नियम-आधारित ड्राफ्ट है, ChatGPT जैसा AI नहीं; प्रकाशित करने से पहले जाँचें।");
+      const form = new FormData();
+      form.append("poster", file);
+      form.append("business", business);
+      form.append("context", topic);
+      const response = await fetch("/api/ai/poster-caption", { method: "POST", body: form });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "AI से पोस्टर नहीं पढ़ा जा सका।");
+      setTopic(result.extractedText || topic);
+      setTitle(result.title || "");
+      setCaption(result.caption || "");
+      setHashtags(result.hashtags || "");
+      setNotice("Gemini Generative AI ने पोस्टर देखकर Title, Caption और Hashtags बनाए हैं। सही तारीख, नाम और तथ्यों की जाँच करके ही शेड्यूल करें।");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "पोस्टर का टेक्स्ट नहीं पढ़ा जा सका।");
+      setNotice(error instanceof Error ? error.message : "AI से पोस्टर नहीं पढ़ा जा सका।");
     } finally {
-      if (worker) await worker.terminate();
       setReading(false);
     }
   }
@@ -141,7 +140,7 @@ export default function PosterScheduler() {
 
   return (
     <div className="poster-planner">
-      <div className="social-heading"><div><div className="social-eyebrow">FREE-TIER META PUBLISHING</div><h2>पोस्टर शेड्यूलर</h2><p>एक-एक दिन का पोस्टर जोड़ें और Instagram / Facebook पर समय तय करें।</p></div><span className="social-status">₹0 FIRST</span></div>
+      <div className="social-heading"><div><div className="social-eyebrow">FREE-TIER META PUBLISHING</div><h2>पोस्टर शेड्यूलर</h2><p>पोस्टर अपलोड करें—AI उसका मतलब समझकर सोशल मीडिया पोस्ट तैयार करेगा।</p></div><span className="social-status">₹0 FIRST</span></div>
       <div className="poster-free-warning"><b>ऑटो-पोस्टिंग सेटअप:</b> Meta Developer App, Supabase SQL और GitHub Scheduler secrets पूरे होने के बाद ही पोस्ट अपने-आप प्रकाशित होंगे। Meta permissions/review और मुफ्त सेवाओं की सीमाएँ लागू हैं।</div>
       <div className="social-card">
         <div className="social-card-title"><span className="social-icon">01</span><div><h3>कनेक्ट किया हुआ अकाउंट</h3><p>पहले अकाउंट कनेक्शन टैब में Meta Page जोड़ें।</p></div></div>
@@ -152,7 +151,7 @@ export default function PosterScheduler() {
       <div className="social-card">
         <div className="social-card-title"><span className="social-icon">02</span><div><h3>पोस्टर और पोस्ट की जानकारी</h3><p>हर तारीख के लिए अलग पोस्टर और विवरण भरें।</p></div></div>
         <label className="social-field">पोस्टर अपलोड करें<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => handleFile(event.target.files?.[0] || null)} /></label>
-        {preview && <><img className="poster-upload-preview" src={preview} alt="पोस्टर प्रीव्यू" /><button className="social-secondary" type="button" disabled={reading} onClick={() => void readPosterText()}>{reading ? "पोस्टर पढ़ रहा है..." : "✦ पोस्टर से टेक्स्ट पढ़कर Title / Caption / Tags बनाएँ (मुफ्त)"}</button></>}
+        {preview && <><img className="poster-upload-preview" src={preview} alt="पोस्टर प्रीव्यू" /><button className="social-secondary" type="button" disabled={reading} onClick={() => void readPosterText()}>{reading ? "पोस्टर पढ़ रहा है..." : "✦ Gemini AI से पोस्टर पढ़कर Title / Caption / Tags बनाएँ"}</button></>}
         <label className="social-field">बिजनेस / पेज का नाम<input value={business} onChange={event => setBusiness(event.target.value)} placeholder="आपकी संस्था या पेज का नाम" /></label>
         <label className="social-field">पोस्टर का विषय / उसमें लिखी मुख्य जानकारी<textarea value={topic} onChange={event => setTopic(event.target.value)} rows={3} placeholder="पोस्टर में क्या लिखा है? मुख्य जानकारी यहाँ लिखें।" /></label>
         <button className="social-secondary" type="button" onClick={generateText}>✦ Title, Caption और Hashtags का मुफ्त ड्राफ्ट</button>
