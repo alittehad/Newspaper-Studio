@@ -1,0 +1,26 @@
+name: ZARA AI STUDIO - Free Post Scheduler
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publish-due-posts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Call ZARA scheduled publisher
+        env:
+          PUBLISHER_URL: ${{ secrets.ZARA_PUBLISHER_URL }}
+          SCHEDULER_SECRET: ${{ secrets.ZARA_SCHEDULER_SECRET }}
+        run: |
+          test -n "$PUBLISHER_URL" || { echo "Missing ZARA_PUBLISHER_URL repository secret"; exit 1; }
+          test -n "$SCHEDULER_SECRET" || { echo "Missing ZARA_SCHEDULER_SECRET repository secret"; exit 1; }
+          curl --fail-with-body --silent --show-error \
+            --retry 2 --retry-delay 5 \
+            -X POST "$PUBLISHER_URL" \
+            -H "Authorization: Bearer $SCHEDULER_SECRET" \
+            -H "Content-Type: application/json"
