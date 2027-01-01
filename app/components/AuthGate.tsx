@@ -1,11 +1,12 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { createSupabaseBrowserClient } from "@/utils/supabase/client";
 import SocialStudio from "./SocialStudio";
 
 export default function AuthGate() {
-  const [supabase] = useState(() => createSupabaseBrowserClient());
+  const [supabase, setSupabase] = useState<SupabaseClient | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -16,24 +17,48 @@ export default function AuthGate() {
 
   useEffect(() => {
     let alive = true;
-    supabase.auth.getSession().then(({ data, error }) => {
+    let unsubscribe: (() => void) | undefined;
+
+    try {
+      const client = createSupabaseBrowserClient();
       if (!alive) return;
-      setUserEmail(data.session?.user.email ?? null);
-      if (error) setMessage(error.message);
+      setSupabase(client);
+
+      void client.auth.getSession().then(({ data, error }) => {
+        if (!alive) return;
+        setUserEmail(data.session?.user.email ?? null);
+        if (error) setMessage(error.message);
+        setLoading(false);
+      }).catch(() => {
+        if (alive) {
+          setMessage("लॉगिन सेवा से संपर्क नहीं हो पाया। इंटरनेट और Supabase सेटिंग जाँचें।");
+          setLoading(false);
+        }
+      });
+
+      const { data: listener } = client.auth.onAuthStateChange((_event, session) => {
+        if (!alive) return;
+        setUserEmail(session?.user.email ?? null);
+        setLoading(false);
+      });
+      unsubscribe = () => listener.subscription.unsubscribe();
+    } catch {
+      setMessage("Supabase सेटिंग अभी उपलब्ध नहीं है। NEXT_PUBLIC_SUPABASE_URL और publishable key जोड़ें।");
       setLoading(false);
-    });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUserEmail(session?.user.email ?? null);
-      setLoading(false);
-    });
+    }
+
     return () => {
       alive = false;
-      listener.subscription.unsubscribe();
+      unsubscribe?.();
     };
-  }, [supabase]);
+  }, []);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!supabase) {
+      setMessage("लॉगिन सेवा की सेटिंग उपलब्ध नहीं है।");
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
@@ -54,6 +79,7 @@ export default function AuthGate() {
   }
 
   async function signOut() {
+    if (!supabase) return;
     setBusy(true);
     const { error } = await supabase.auth.signOut();
     setMessage(error?.message ?? "आप लॉगआउट हो गए हैं।");
@@ -71,7 +97,7 @@ export default function AuthGate() {
         <p>Instagram और Facebook वर्कस्पेस खोलने के लिए ईमेल से लॉगिन करें।</p>
         <label>ईमेल<input type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} placeholder="name@example.com" /></label>
         <label>पासवर्ड<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} minLength={6} required value={password} onChange={event => setPassword(event.target.value)} placeholder="कम-से-कम 6 अक्षर" /></label>
-        <button className="social-primary" disabled={busy}>{busy ? "कृपया प्रतीक्षा करें…" : mode === "login" ? "लॉगिन करें" : "रजिस्ट्रेशन करें"}</button>
+        <button className="social-primary" disabled={busy || !supabase}>{busy ? "कृपया प्रतीक्षा करें…" : mode === "login" ? "लॉगिन करें" : "रजिस्ट्रेशन करें"}</button>
         <button type="button" className="zara-auth-switch" onClick={() => { setMode(mode === "login" ? "signup" : "login"); setMessage(""); }}>
           {mode === "login" ? "नया अकाउंट बनाना है? रजिस्ट्रेशन करें" : "पहले से अकाउंट है? लॉगिन करें"}
         </button>
