@@ -19,6 +19,21 @@ export async function middleware(request: NextRequest) {
   });
 
   const { data: { user } } = await supabase.auth.getUser();
+  const maintenanceResult = await supabase.from("site_settings").select("value").eq("key", "maintenance_mode").maybeSingle();
+  const maintenanceOn = maintenanceResult.data?.value === "true" || maintenanceResult.data?.value === true;
+  if (maintenanceOn && request.nextUrl.pathname !== "/maintenance" && request.nextUrl.pathname !== "/login") {
+    let isAdmin = false;
+    if (user) {
+      const { data: currentProfile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+      isAdmin = currentProfile?.role === "admin";
+    }
+    if (!isAdmin) {
+      const destination = request.nextUrl.clone();
+      destination.pathname = "/maintenance";
+      destination.search = "";
+      return NextResponse.redirect(destination);
+    }
+  }
   const protectedPath = ["/studio", "/dashboard", "/admin"].some((path) => request.nextUrl.pathname.startsWith(path));
   if (protectedPath && !user) {
     const destination = request.nextUrl.clone();
