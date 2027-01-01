@@ -1,7 +1,7 @@
 "use client";
 
-import SocialStudio from "./components/SocialStudio";
+import AuthGate from "./components/AuthGate";
 
 export default function Home() {
-  return <SocialStudio />;
+  return <AuthGate />;
 }
