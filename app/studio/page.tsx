@@ -10,7 +10,7 @@ export default function Home() {
   const [title,setTitle]=useState(""); const [description,setDescription]=useState(""); const [tags,setTags]=useState(""); const [privacy,setPrivacy]=useState("public"); const [scheduleAt,setScheduleAt]=useState("");
   const [video,setVideo]=useState<File|null>(null); const [uploading,setUploading]=useState(false); const [voiceover,setVoiceover]=useState<File|null>(null); const [recordingVoice,setRecordingVoice]=useState(false); const voiceRecorderRef=useRef<MediaRecorder|null>(null); const voiceChunksRef=useRef<Blob[]>([]); const voiceStreamRef=useRef<MediaStream|null>(null); const [scriptTopic,setScriptTopic]=useState(""); const [scriptLanguage,setScriptLanguage]=useState("Hindi"); const [scriptTone,setScriptTone]=useState("समाचार"); const [scriptText,setScriptText]=useState(""); const [thumbHeadline,setThumbHeadline]=useState(""); const [thumbSubline,setThumbSubline]=useState("पूरी खबर देखें"); const canvasRef=useRef<HTMLCanvasElement>(null); const [progress,setProgress]=useState(0); const [generatingVideo,setGeneratingVideo]=useState(false); const [aiGenerating,setAiGenerating]=useState(false); const [message,setMessage]=useState(""); const [error,setError]=useState(""); const fileRef=useRef<HTMLInputElement>(null);
   async function refreshChannel(){setChecking(true);try{const r=await fetch("/api/youtube/status",{cache:"no-store"});const d=await r.json();setChannel(d);if(d.error)setError(d.error);}catch{setChannel({connected:false});}finally{setChecking(false);}}
-  useEffect(()=>{refreshChannel();const p=new URLSearchParams(window.location.search);if(p.get("youtube_connected"))setMessage("YouTube चैनल सफलतापूर्वक कनेक्ट हो गया।");if(p.get("youtube_error"))setError("YouTube कनेक्शन पूरा नहीं हुआ। Google OAuth सेटिंग जाँचें।");if(p.has("youtube_connected")||p.has("youtube_error"))window.history.replaceState({},"","/");},[]);
+  useEffect(()=>{refreshChannel();const p=new URLSearchParams(window.location.search);if(p.get("youtube_connected"))setMessage("YouTube चैनल सफलतापूर्वक कनेक्ट हो गया।");if(p.get("youtube_error"))setError("YouTube कनेक्शन पूरा नहीं हुआ। Google OAuth सेटिंग जाँचें।");if(p.has("youtube_connected")||p.has("youtube_error"))window.history.replaceState({},"","/studio");},[]);
   useEffect(()=>{drawThumbnail();},[thumbHeadline,thumbSubline]);
   function chooseVideo(file?:File){setError("");setMessage("");setProgress(0);if(!file){setVideo(null);return;}if(!file.type.startsWith("video/")){setVideo(null);if(fileRef.current)fileRef.current.value="";setError("कृपया मान्य वीडियो फाइल चुनें।");return;}setVideo(file);if(!title.trim())setTitle(file.name.replace(/\.[^.]+$/,"").replace(/[_-]+/g," "));}
   async function createScript(){
@@ -74,7 +74,7 @@ export default function Home() {
     if(typeof MediaRecorder==="undefined"){setError("इस ब्राउज़र में वीडियो रिकॉर्डिंग समर्थित नहीं है। Chrome या Edge का नया संस्करण इस्तेमाल करें।");return;}
     const canvas=document.createElement("canvas");canvas.width=1280;canvas.height=720;
     const ctx=canvas.getContext("2d");if(!ctx){setError("वीडियो कैनवास शुरू नहीं हो पाया।");return;}
-    const scriptParts=scriptText.split(/\\n+/).map(part=>part.replace(/^\\[[^\\]]+\\]$/,"").trim()).filter(part=>part.length>25);
+    const scriptParts=scriptText.split(/\n+/).map(part=>part.replace(/^\\[[^\\]]+\\]$/,"").trim()).filter(part=>part.length>25);
     const sceneBodies=scriptParts.length?scriptParts.slice(0,5):[
       topic,topic+" से जुड़ी मुख्य जानकारी और घटनाक्रम।",
       "इस विषय से जुड़े तथ्य, तारीख और संबंधित पक्षों के बयान।",
@@ -120,7 +120,7 @@ export default function Home() {
         const g=ctx.createLinearGradient(0,0,1280,720);g.addColorStop(0,"#101827");g.addColorStop(1,"#7f1d2d");ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);
         ctx.fillStyle="#dc263d";ctx.fillRect(0,0,1280,92);ctx.fillStyle="#fff";ctx.font="bold 42px Arial";ctx.fillText("ZARA NEWS",54,62);
         ctx.fillStyle="#facc15";ctx.fillRect(55,145,14,420);ctx.fillStyle="#fff";ctx.font="bold 68px Arial";ctx.fillText(scene.heading,100,245);
-        ctx.font="bold 48px Arial";const words=scene.body.split(/\\s+/);const lines:string[]=[];let line="";
+        ctx.font="bold 48px Arial";const words=scene.body.split(/\s+/);const lines:string[]=[];let line="";
         for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>1050&&line){lines.push(line);line=word;}else line=test;}if(line)lines.push(line);
         lines.slice(0,4).forEach((value,index)=>ctx.fillText(value,100,345+index*68));
         ctx.fillStyle="#facc15";ctx.fillRect(0,650,1280,70);ctx.fillStyle="#111827";ctx.font="bold 30px Arial";ctx.fillText("खबर की पुष्टि करें • ZARA NEWS",48,696);
