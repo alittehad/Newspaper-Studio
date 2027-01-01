@@ -4,7 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
 type KeyMode = "chroma" | "plain" | "ai";
-declare global { interface Window { SelfieSegmentation?: new (config: { locateFile: (file: string) => string }) => any; } }
+type SegmentationResults = { segmentationMask?: HTMLCanvasElement | HTMLImageElement };
+interface SelfieSegmentationInstance {
+  setOptions(options: { modelSelection: number; selfieMode: boolean }): void;
+  onResults(callback: (results: SegmentationResults) => void): void;
+  send(input: { image: HTMLVideoElement }): Promise<void>;
+}
+declare global {
+  interface Window {
+    SelfieSegmentation?: new (config: { locateFile: (file: string) => string }) => SelfieSegmentationInstance;
+  }
+}
 const presets = [
   { name: "हरा", value: "#00ff00" },
   { name: "नीला", value: "#0000ff" },
@@ -21,7 +31,7 @@ export default function LiveNewsStudioPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const outputStreamRef = useRef<MediaStream | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
-  const segmentationRef = useRef<any>(null);
+  const segmentationRef = useRef<SelfieSegmentationInstance | null>(null);
   const maskRef = useRef<HTMLImageElement | HTMLCanvasElement | null>(null);
   const sendingRef = useRef(false);
   const chunksRef = useRef<Blob[]>([]);
