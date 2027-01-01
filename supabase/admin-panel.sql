@@ -386,3 +386,76 @@ $func$;
 drop trigger if exists admin_payment_review_audit on public.payment_requests;
 create trigger admin_payment_review_audit after update on public.payment_requests
 for each row execute function public.log_admin_payment_review();
+
+
+-- One credit is reserved for each generated browser video.
+-- A failed render returns the same credit exactly once.
+create or replace function public.consume_video_credit()
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $func$
+declare
+  v_reference text := gen_random_uuid()::text;
+  v_balance integer;
+begin
+  if auth.uid() is null then raise exception 'Please log in'; end if;
+  update public.profiles
+  set credits_balance = credits_balance - 1, updated_at = now()
+  where id = auth.uid()
+    and coalesce(is_active,true) = true
+    and credits_balance > 0
+  returning credits_balance into v_balance;
+  if v_balance is null then
+    if exists (select 1 from public.profiles where id = auth.uid() and is_active = false) then
+      raise exception 'Your account is inactive. Contact the administrator.';
+    end if;
+    raise exception 'वीडियो क्रेडिट खत्म हो गए हैं। Admin से क्रेडिट लें।';
+  end if;
+  insert into public.credit_transactions(user_id,amount,kind,reference)
+  values (auth.uid(),-1,'video_use','video:' || v_reference);
+  return v_reference;
+end;
+$func$;
+revoke all on function public.consume_video_credit() from public;
+grant execute on function public.consume_video_credit() to authenticated;
+
+create or replace function public.refund_video_credit(p_reference text)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $func$
+declare
+  v_balance integer;
+begin
+  if auth.uid() is null then raise exception 'Please log in'; end if;
+  if p_reference is null or p_reference !~ '^[0-9a-fA-F-]{36}$' then
+    raise exception 'Invalid video reference';
+  end if;
+  perform 1 from public.profiles where id = auth.uid() for update;
+  if not found then raise exception 'User profile not found'; end if;
+  if not exists (
+    select 1 from public.credit_transactions
+    where user_id = auth.uid()
+      and kind = 'video_use'
+      and reference = 'video:' || p_reference
+  ) then raise exception 'Video credit reservation not found'; end if;
+  if exists (
+    select 1 from public.credit_transactions
+    where user_id = auth.uid()
+      and kind = 'refund'
+      and reference = 'video_refund:' || p_reference
+  ) then raise exception 'This video credit was already refunded'; end if;
+  update public.profiles
+  set credits_balance = credits_balance + 1, updated_at = now()
+  where id = auth.uid()
+  returning credits_balance into v_balance;
+  insert into public.credit_transactions(user_id,amount,kind,reference)
+  values (auth.uid(),1,'refund','video_refund:' || p_reference);
+  return v_balance;
+end;
+$func$;
+revoke all on function public.refund_video_credit(text) from public;
+grant execute on function public.refund_video_credit(text) to authenticated;
