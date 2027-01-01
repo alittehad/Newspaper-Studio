@@ -34,6 +34,7 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(destination);
     }
   }
+  const liveStudioPath = request.nextUrl.pathname === "/live-studio" || request.nextUrl.pathname.startsWith("/live-studio/");
   const protectedPath = ["/studio", "/dashboard", "/admin", "/live-studio"].some((path) => request.nextUrl.pathname.startsWith(path));
   if (protectedPath && !user) {
     const destination = request.nextUrl.clone();
@@ -43,10 +44,16 @@ export async function middleware(request: NextRequest) {
   }
 
   if (protectedPath && user) {
-    const { data: profile } = await supabase.from("profiles").select("is_active").eq("id", user.id).maybeSingle();
+    const { data: profile } = await supabase.from("profiles").select("role,is_active").eq("id", user.id).maybeSingle();
     if (profile?.is_active === false) {
       const destination = request.nextUrl.clone();
       destination.pathname = "/account-disabled";
+      destination.search = "";
+      return NextResponse.redirect(destination);
+    }
+    if (liveStudioPath && profile?.role !== "admin") {
+      const destination = request.nextUrl.clone();
+      destination.pathname = "/dashboard";
       destination.search = "";
       return NextResponse.redirect(destination);
     }
