@@ -5,6 +5,7 @@ import { createSupabaseBrowserClient } from "@/utils/supabase/client";
 import Link from "next/link";
 import BusinessProfile from "./BusinessProfile";
 import PosterScheduler from "./PosterScheduler";
+import MetaAccounts from "./MetaAccounts";
 
 type Platform = "instagram" | "facebook";
 type Format = "post" | "story" | "reel";
@@ -95,7 +96,7 @@ export default function SocialStudio() {
           <button className={activeTab === "poster" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("poster")}>▣ पोस्टर शेड्यूलर</button>
           <button className={activeTab === "accounts" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("accounts")}>◎ अकाउंट कनेक्शन</button>
           <button className={activeTab === "business" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("business")}>▣ बिजनेस प्रोफाइल</button>
-          <div className="social-sidebar-note"><b>आपके नियंत्रण में</b><p>कोई पोस्ट अपने-आप प्रकाशित नहीं होगी। पहले प्रीव्यू और आपकी मंजूरी जरूरी होगी।</p></div>
+          <div className="social-sidebar-note"><b>आपके नियंत्रण में</b><p>आपकी तय की गई तारीख और समय वाली पोस्ट ही प्रकाशित करने के लिए शेड्यूल होंगी।</p></div>
         </aside>
         <section className="social-content">
           {activeTab === "dashboard" && <div className="social-dashboard">
@@ -110,7 +111,7 @@ export default function SocialStudio() {
               <button className="social-service-card" onClick={() => setActiveTab("business")}><span className="social-service-symbol">▤</span><b>बिजनेस प्रोफाइल</b><small>अपने बिजनेस का नाम, जानकारी और संपर्क विवरण रखें।</small><em>सेवा खोलें →</em></button>
               <div className="social-service-card upcoming" aria-disabled="true"><span className="social-service-symbol">▶</span><b>YouTube स्टूडियो</b><small>वीडियो अपलोड, चैनल मैनेजमेंट, थंबनेल और शेड्यूलिंग।</small><em>बाद में चालू होगा · अभी बंद</em></div>
             </div>
-            <div className="social-coming-soon"><b>आने वाली सेवाएँ</b><span>AI डिजाइन जनरेशन</span><span>पोस्ट शेड्यूलिंग</span><span>इनसाइट्स / एनालिटिक्स</span><span>सीधे पोस्ट प्रकाशित करना</span><small>ये सुविधाएँ अभी चालू नहीं हैं; तैयार होने पर ही उपलब्ध दिखाई जाएँगी।</small></div>
+            <div className="social-coming-soon"><b>आने वाली सेवाएँ</b><span>AI डिजाइन जनरेशन</span><span>इनसाइट्स / एनालिटिक्स</span><span>सीधे पोस्ट प्रकाशित करना</span><small>ये सुविधाएँ अभी चालू नहीं हैं; तैयार होने पर ही उपलब्ध दिखाई जाएँगी।</small></div>
           </div>}
           {activeTab === "create" && <>
             <div className="social-heading"><div><div className="social-eyebrow">CONTENT CREATOR</div><h2>सोशल मीडिया पोस्ट बनाएँ</h2><p>कंटेंट तैयार करें और पोस्ट का प्रीव्यू देखें।</p></div><span className="social-status">DRAFT MODE</span></div>
@@ -146,13 +147,7 @@ export default function SocialStudio() {
             {notice && <div className="social-notice">{notice}</div>}
           </>}
           {activeTab === "poster" && <PosterScheduler />}
-          {activeTab === "accounts" && <div className="social-card">
-            <div className="social-heading"><div><div className="social-eyebrow">OFFICIAL META CONNECTION</div><h2>अकाउंट कनेक्शन</h2><p>Meta के आधिकारिक OAuth से अकाउंट जोड़ेंगे। पासवर्ड कभी नहीं माँगा जाएगा।</p></div></div>
-            <div className="social-account-row"><span className="social-account-logo insta">◎</span><div><b>Instagram Professional</b><small>Business या Creator अकाउंट आवश्यक है।</small></div><span className="social-status pending">सेटअप बाकी</span></div>
-            <div className="social-account-row"><span className="social-account-logo face">f</span><div><b>Facebook Page</b><small>Page access और Meta permissions आवश्यक हैं।</small></div><span className="social-status pending">सेटअप बाकी</span></div>
-            <div className="social-setup-box"><b>कनेक्शन चालू करने के लिए</b><p>Vercel में Meta App ID, Meta App Secret और सही OAuth callback URL सेट करना होगा। Meta Developer App की permissions/review भी लागू हो सकती हैं। ये सेटिंग पूरी होने के बाद ही असली Connect बटन चालू होगा।</p><a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers खोलें ↗</a></div>
-          </div>}
-          {activeTab === "business" && <BusinessProfile />}
+          {activeTab === "accounts" && <div className="social-card"><div className="social-heading"><div><div className="social-eyebrow">OFFICIAL META CONNECTION</div><h2>अकाउंट कनेक्शन</h2><p>Meta के आधिकारिक OAuth से Facebook Page और Instagram Professional अकाउंट जोड़ें।</p></div></div><MetaAccounts /><div className="social-setup-box"><b>Meta सेटअप की जरूरत</b><p>Meta Developer App में OAuth callback URL, permissions और App Review सेट करना होगा। Vercel में Meta App ID/Secret और token encryption key सुरक्षित रूप से जोड़ने होंगे। किसी भी secret को GitHub या चैट में न डालें।</p><a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers खोलें ↗</a></div></div>}\n          {activeTab === "business" && <BusinessProfile />}
         </section>
       </div>
       <footer className="social-footer">ZARA AI STUDIO · Instagram + Facebook workspace · अभी ड्राफ्ट और प्रीव्यू उपलब्ध हैं</footer>
