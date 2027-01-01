@@ -40,7 +40,7 @@ export async function middleware(request: NextRequest) {
     }
   }
   const liveStudioPath = request.nextUrl.pathname === "/live-studio" || request.nextUrl.pathname.startsWith("/live-studio/");
-  const protectedPath = ["/studio", "/dashboard", "/admin", "/live-studio"].some((path) => request.nextUrl.pathname.startsWith(path));
+  const protectedPath = ["/studio", "/dashboard", "/admin", "/live-studio", "/newspaper-editor"].some((path) => request.nextUrl.pathname.startsWith(path));
   if (protectedPath && !user) {
     const destination = request.nextUrl.clone();
     destination.pathname = "/login";
