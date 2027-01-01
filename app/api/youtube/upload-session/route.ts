@@ -17,8 +17,28 @@ export async function POST(request: NextRequest) {
     };
     const title = body.title?.trim();
     if (!title || title.length > 100) return NextResponse.json({ error: "वीडियो का शीर्षक 1 से 100 अक्षरों का होना चाहिए।" }, { status: 400 });
-    if (!body.mimeType?.startsWith("video/") || !body.fileSize || body.fileSize <= 0) return NextResponse.json({ error: "मान्य वीडियो फाइल चुनें।" }, { status: 400 });
+    const allowedMimeTypes = new Set(["video/mp4", "video/webm", "video/quicktime", "video/mpeg", "video/3gpp", "video/x-msvideo"]);
+    if (!body.mimeType || !allowedMimeTypes.has(body.mimeType) || !Number.isSafeInteger(body.fileSize) || !body.fileSize || body.fileSize <= 0) {
+      return NextResponse.json({ error: "मान्य MP4, WebM, MOV, MPEG, 3GP या AVI वीडियो फाइल चुनें।" }, { status: 400 });
+    }
     if (body.fileSize > 256 * 1024 * 1024 * 1024) return NextResponse.json({ error: "वीडियो YouTube की अधिकतम 256 GB सीमा से बड़ा है।" }, { status: 400 });
+    if (body.privacyStatus && !["public", "private", "unlisted"].includes(body.privacyStatus)) {
+      return NextResponse.json({ error: "वीडियो की privacy setting मान्य नहीं है।" }, { status: 400 });
+    }
+    if (body.description !== undefined && typeof body.description !== "string") {
+      return NextResponse.json({ error: "वीडियो विवरण सही नहीं है।" }, { status: 400 });
+    }
+    const cleanTags = Array.isArray(body.tags)
+      ? body.tags.filter((tag): tag is string => typeof tag === "string").map((tag) => tag.trim()).filter(Boolean).slice(0, 50)
+      : [];
+    const tagList: string[] = [];
+    let tagLength = 0;
+    for (const tag of cleanTags) {
+      const safeTag = tag.slice(0, 100);
+      if (tagLength + safeTag.length > 500) break;
+      tagList.push(safeTag);
+      tagLength += safeTag.length;
+    }
     const privacyStatus = body.publishAt ? "private" : (body.privacyStatus || "public");
     const status: Record<string, unknown> = { privacyStatus };
     if (body.publishAt) {
@@ -36,7 +56,7 @@ export async function POST(request: NextRequest) {
     }
     const tokens = await freshAccessToken(storedTokens);
     const metadata = {
-      snippet: { title, description: (body.description || "").slice(0, 5000), tags: (body.tags || []).slice(0, 500), categoryId: "25" },
+      snippet: { title, description: (body.description || "").slice(0, 5000), tags: tagList, categoryId: "25" },
       status,
     };
     const uploadResponse = await fetch("https://www.googleapis.com/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status", {
