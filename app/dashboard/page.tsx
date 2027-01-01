@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import SignOutButton from "./signout-button";
 import BrandSettings from "./brand-settings";
+import PaymentRequest from "./payment-request";
 
 export default async function DashboardPage(){
   const supabase=await createClient();
@@ -18,6 +19,7 @@ export default async function DashboardPage(){
       <article style={card}><h2>मेरा प्लान</h2><p style={muted}>आपका प्लान: {profile?.plan??"free"} · उपलब्ध वीडियो क्रेडिट: {profile?.credits_balance??"SQL सेटअप बाकी"}</p><span style={tag}>{(profile?.plan??"free").toUpperCase()}</span></article>
       <article style={card}><h2>वीडियो ब्रांडिंग</h2><p style={muted}>अपने लोगो, ZARA लोगो या हर वीडियो पर अलग चयन की सेटिंग सेव करें।</p><BrandSettings userId={user.id} initialChoice={profile?.branding_choice??"choice"}/></article>
     </section>
+    <section style={{ marginTop: 18 }}><PaymentRequest /></section>
     <p style={{color:"#71819a",marginTop:36,fontSize:13}}>आपके प्रोजेक्ट और बिलिंग रिकॉर्ड को अलग-अलग यूजर ID से सुरक्षित रखने के लिए डेटाबेस सुरक्षा नियम लागू करना आवश्यक है।</p>
   </main>;
 }
