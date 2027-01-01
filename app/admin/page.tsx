@@ -41,7 +41,7 @@ export default async function AdminPage() {
     </header>
 
     <nav style={{ ...panelStyle, display: "flex", flexWrap: "wrap", gap: 14, marginTop: 18 }}>
-      {["Overview","Users","Payments","QR Settings","Website Settings","Activity Log"].map((label, i) => <a key={label} href={["#overview","#users","#payments","#qr","#website-settings","#activity"][i]} style={{ color: "#f4c45d", textDecoration: "none", fontWeight: 700 }}>{label}</a>)}
+      {["Overview","Users","Payments","QR Settings","Website Settings","Credit History","Activity Log"].map((label, i) => <a key={label} href={["#overview","#users","#payments","#qr","#website-settings","#credit-history","#activity"][i]} style={{ color: "#f4c45d", textDecoration: "none", fontWeight: 700 }}>{label}</a>)}
     </nav>
 
     <section id="overview" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(160px,1fr))", gap: 12, marginTop: 22 }}>
@@ -89,11 +89,11 @@ export default async function AdminPage() {
 
     <section id="website-settings" style={panelStyle}>
       <h2 style={{ marginTop: 0 }}>वेबसाइट सेटिंग</h2>
-      <p style={muted}>यहाँ नाम, घोषणा और maintenance flag सेव कर सकते हैं। Maintenance flag अभी केवल रिकॉर्ड होता है; यह साइट को अपने आप बंद नहीं करता।</p>
+      <p style={muted}>यहाँ साइट का नाम, क्रिएटर डैशबोर्ड पर दिखने वाली घोषणा और मेंटेनेंस मोड नियंत्रित करें। मेंटेनेंस मोड चालू करने पर Admin को छोड़कर बाकी विज़िटर मेंटेनेंस पेज पर भेजे जाएँगे।</p>
       {settingsResult.error ? <p style={{ color: "#fbbf24" }}>सेटिंग टेबल के लिए नया SQL migration चलाएँ।</p> : <SiteSettings initial={siteSettings} />}
     </section>
 
-    <section style={panelStyle}>
+    <section id="credit-history" style={panelStyle}>
       <h2 style={{ marginTop: 0 }}>क्रेडिट हिस्ट्री</h2>
       {creditsResult.error ? <p style={muted}>क्रेडिट टेबल अभी उपलब्ध नहीं है।</p> : <div style={{ overflowX: "auto" }}><table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left" }}>
         <thead><tr><th style={th}>यूजर</th><th style={th}>प्रकार</th><th style={th}>क्रेडिट</th><th style={th}>कारण / संदर्भ</th><th style={th}>तारीख</th></tr></thead>
