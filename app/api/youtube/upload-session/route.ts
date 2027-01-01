@@ -28,7 +28,13 @@ export async function POST(request: NextRequest) {
       }
       status.publishAt = publishDate.toISOString();
     }
-    const tokens = await freshAccessToken(openTokens(value));
+    const storedTokens = openTokens(value);
+    if (storedTokens.user_id !== user.id) {
+      const response = NextResponse.json({ error: "यह YouTube कनेक्शन दूसरे अकाउंट का है। कृपया अपना चैनल दोबारा जोड़ें।" }, { status: 403 });
+      response.cookies.delete("youtube_session");
+      return response;
+    }
+    const tokens = await freshAccessToken(storedTokens);
     const metadata = {
       snippet: { title, description: (body.description || "").slice(0, 5000), tags: (body.tags || []).slice(0, 500), categoryId: "25" },
       status,
