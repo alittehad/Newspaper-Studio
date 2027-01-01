@@ -1,0 +1,112 @@
+"use client";
+
+import { useMemo, useState } from "react";
+
+type Platform = "instagram" | "facebook";
+type Format = "post" | "story" | "reel";
+
+export default function SocialStudio() {
+  const [platforms, setPlatforms] = useState<Platform[]>(["instagram"]);
+  const [format, setFormat] = useState<Format>("post");
+  const [business, setBusiness] = useState("");
+  const [topic, setTopic] = useState("");
+  const [caption, setCaption] = useState("");
+  const [hashtags, setHashtags] = useState("#ZARAiStudio #Business");
+  const [notice, setNotice] = useState("");
+  const [activeTab, setActiveTab] = useState("create");
+
+  const previewText = useMemo(() => caption.trim() || "आपकी पोस्ट का कैप्शन यहाँ दिखाई देगा।", [caption]);
+
+  function togglePlatform(platform: Platform) {
+    setPlatforms(current => current.includes(platform) ? current.filter(p => p !== platform) : [...current, platform]);
+  }
+
+  function makeDraft() {
+    if (!topic.trim()) {
+      setNotice("पहले पोस्ट का विषय लिखें।");
+      return;
+    }
+    const name = business.trim() || "हमारे बिजनेस";
+    setCaption(`✨ ${name} की ओर से आपके लिए खास जानकारी!\n\n${topic.trim()}\n\nअधिक जानकारी के लिए आज ही हमसे संपर्क करें।\n\n📩 हमें मैसेज करें।`);
+    setHashtags("#ZARAAIStudio #BusinessIndia #LocalBusiness");
+    setNotice("शुरुआती कैप्शन ड्राफ्ट तैयार है। पोस्ट करने से पहले जानकारी जाँचें।");
+  }
+
+  function copyCaption() {
+    navigator.clipboard?.writeText([caption, hashtags].filter(Boolean).join("\n\n"));
+    setNotice("कैप्शन और हैशटैग कॉपी कर दिए गए।");
+  }
+
+  return (
+    <main className="social-app">
+      <header className="social-topbar">
+        <a className="social-brand" href="/"><span className="social-brand-mark">Z</span><span>ZARA <b>AI STUDIO</b></span></a>
+        <span className="social-free">FREE-TIER FIRST</span>
+      </header>
+      <section className="social-hero">
+        <div className="social-eyebrow">YOUR BUSINESS SOCIAL MEDIA WORKSPACE</div>
+        <h1>आपका बिजनेस, <span>आपका सोशल स्टूडियो।</span></h1>
+        <p>Instagram और Facebook के लिए पोस्ट तैयार करें, जाँचें और आगे चलकर एक ही जगह से प्रकाशित करें।</p>
+        <div className="social-platform-pills"><span>◎ Instagram</span><span>f Facebook</span><span>✦ Content Studio</span></div>
+      </section>
+      <div className="social-shell">
+        <aside className="social-sidebar">
+          <div className="social-side-label">WORKSPACE</div>
+          <button className={activeTab === "create" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("create")}>✦ पोस्ट बनाएँ</button>
+          <button className={activeTab === "accounts" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("accounts")}>◎ अकाउंट कनेक्शन</button>
+          <button className={activeTab === "business" ? "social-nav active" : "social-nav"} onClick={() => setActiveTab("business")}>▣ बिजनेस प्रोफाइल</button>
+          <div className="social-sidebar-note"><b>आपके नियंत्रण में</b><p>कोई पोस्ट अपने-आप प्रकाशित नहीं होगी। पहले प्रीव्यू और आपकी मंजूरी जरूरी होगी।</p></div>
+        </aside>
+        <section className="social-content">
+          {activeTab === "create" && <>
+            <div className="social-heading"><div><div className="social-eyebrow">CONTENT CREATOR</div><h2>सोशल मीडिया पोस्ट बनाएँ</h2><p>कंटेंट तैयार करें और पोस्ट का प्रीव्यू देखें।</p></div><span className="social-status">DRAFT MODE</span></div>
+            <div className="social-card">
+              <div className="social-card-title"><span className="social-icon">01</span><div><h3>कहाँ पोस्ट करना है?</h3><p>सिर्फ चुने हुए प्लेटफॉर्म के लिए पोस्ट तैयार होगी।</p></div></div>
+              <div className="social-platform-select">
+                <button className={platforms.includes("instagram") ? "social-platform selected insta" : "social-platform insta"} onClick={() => togglePlatform("instagram")}><b>◎ Instagram</b><small>{platforms.includes("instagram") ? "✓ चुना गया" : "चुनने के लिए टैप करें"}</small></button>
+                <button className={platforms.includes("facebook") ? "social-platform selected face" : "social-platform face"} onClick={() => togglePlatform("facebook")}><b>f Facebook</b><small>{platforms.includes("facebook") ? "✓ चुना गया" : "चुनने के लिए टैप करें"}</small></button>
+              </div>
+              <div className="social-format-row"><label>पोस्ट का प्रकार</label><div className="social-segments">{(["post","story","reel"] as Format[]).map(item => <button key={item} className={format === item ? "chosen" : ""} onClick={() => setFormat(item)}>{item === "post" ? "फोटो पोस्ट" : item === "story" ? "स्टोरी" : "रील"}</button>)}</div></div>
+            </div>
+            <div className="social-compose-grid">
+              <div className="social-card">
+                <div className="social-card-title"><span className="social-icon">02</span><div><h3>पोस्ट का कंटेंट</h3><p>अपनी जानकारी डालें; गलत कीमत या ऑफर अपने-आप नहीं जोड़े जाएँगे।</p></div></div>
+                <label className="social-field">बिजनेस / दुकान का नाम<input value={business} onChange={e=>setBusiness(e.target.value)} placeholder="जैसे: आपका बिजनेस नाम"/></label>
+                <label className="social-field">पोस्ट का विषय<textarea value={topic} onChange={e=>setTopic(e.target.value)} rows={3} placeholder="जैसे: हमारे नए कलेक्शन की जानकारी..."/></label>
+                <button className="social-primary" onClick={makeDraft}>✦ शुरुआती कैप्शन ड्राफ्ट बनाएँ</button>
+                <p className="social-small-note">यह अभी टेम्पलेट-आधारित ड्राफ्ट है, वास्तविक AI जनरेशन नहीं।</p>
+              </div>
+              <div className="social-card">
+                <div className="social-card-title"><span className="social-icon">03</span><div><h3>पोस्ट प्रीव्यू</h3><p>प्रकाशित करने से पहले टेक्स्ट जाँचें और एडिट करें।</p></div></div>
+                <div className="social-preview">
+                  <div className="social-preview-head"><span className="social-avatar">Z</span><div><b>{business || "आपका बिजनेस"}</b><small>{platforms.length ? platforms.map(p=>p==="instagram"?"Instagram":"Facebook").join(" + ") : "कोई प्लेटफॉर्म नहीं चुना"}</small></div></div>
+                  <div className={"social-preview-art " + format}><span>{format === "reel" ? "▶ REEL COVER" : format === "story" ? "STORY PREVIEW" : "YOUR BUSINESS"}</span><b>{topic || "आपकी पोस्ट का डिजाइन"}</b><small>ZARA AI STUDIO</small></div>
+                  <div className="social-preview-copy">{previewText}<p>{hashtags}</p></div>
+                </div>
+                <label className="social-field">कैप्शन<textarea value={caption} onChange={e=>setCaption(e.target.value)} rows={5} placeholder="अपना कैप्शन लिखें या ड्राफ्ट बनाएँ..."/></label>
+                <label className="social-field">हैशटैग<input value={hashtags} onChange={e=>setHashtags(e.target.value)} placeholder="#hashtags"/></label>
+                <button className="social-secondary" onClick={copyCaption}>कैप्शन कॉपी करें</button>
+                <div className="social-not-ready">अभी पोस्टिंग कनेक्शन सेटअप बाकी है। यहाँ से पोस्ट लाइव प्रकाशित नहीं होगी।</div>
+              </div>
+            </div>
+            {notice && <div className="social-notice">{notice}</div>}
+          </>}
+          {activeTab === "accounts" && <div className="social-card">
+            <div className="social-heading"><div><div className="social-eyebrow">OFFICIAL META CONNECTION</div><h2>अकाउंट कनेक्शन</h2><p>Meta के आधिकारिक OAuth से अकाउंट जोड़ेंगे। पासवर्ड कभी नहीं माँगा जाएगा।</p></div></div>
+            <div className="social-account-row"><span className="social-account-logo insta">◎</span><div><b>Instagram Professional</b><small>Business या Creator अकाउंट आवश्यक है।</small></div><span className="social-status pending">सेटअप बाकी</span></div>
+            <div className="social-account-row"><span className="social-account-logo face">f</span><div><b>Facebook Page</b><small>Page access और Meta permissions आवश्यक हैं।</small></div><span className="social-status pending">सेटअप बाकी</span></div>
+            <div className="social-setup-box"><b>कनेक्शन चालू करने के लिए</b><p>Vercel में Meta App ID, Meta App Secret और सही OAuth callback URL सेट करना होगा। Meta Developer App की permissions/review भी लागू हो सकती हैं। ये सेटिंग पूरी होने के बाद ही असली Connect बटन चालू होगा।</p><a href="https://developers.facebook.com/apps/" target="_blank" rel="noreferrer">Meta for Developers खोलें ↗</a></div>
+          </div>}
+          {activeTab === "business" && <div className="social-card">
+            <div className="social-heading"><div><div className="social-eyebrow">BUSINESS PROFILE</div><h2>बिजनेस प्रोफाइल</h2><p>अगले चरण में इस जानकारी से रोज़ का अलग-अलग कंटेंट तैयार होगा।</p></div></div>
+            <label className="social-field">बिजनेस का नाम<input value={business} onChange={e=>setBusiness(e.target.value)} placeholder="बिजनेस का नाम"/></label>
+            <label className="social-field">आप क्या काम करते हैं?<textarea rows={3} placeholder="अपने प्रोडक्ट, सेवाएँ और खासियत लिखें।"/></label>
+            <label className="social-field">पता और संपर्क<input placeholder="पता / फोन / WhatsApp"/></label>
+            <div className="social-not-ready">यह प्रोफाइल अभी इस ब्राउज़र में अस्थायी है। स्थायी सेव करने के लिए यूज़र लॉगिन और डेटाबेस जोड़ना बाकी है।</div>
+          </div>}
+        </section>
+      </div>
+      <footer className="social-footer">ZARA AI STUDIO · Instagram + Facebook workspace · अभी ड्राफ्ट और प्रीव्यू उपलब्ध हैं</footer>
+    </main>
+  );
+}
