@@ -18,7 +18,7 @@ export default async function DashboardPage(){
     <h1 style={{fontSize:34,marginTop:42}}>नमस्ते{user.user_metadata?.full_name?" "+user.user_metadata.full_name:""}!</h1>
     <p style={{color:"#aebbd0"}}>लॉगिन ईमेल: {user.email}</p>
     <section style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:16,marginTop:28}}>
-      <article style={card}><h2>मेरा न्यूज़ स्टूडियो</h2><p style={muted}>न्यूज़ स्क्रिप्ट, कैमरा, वीडियो और YouTube टूल।</p><Link href="/studio" style={cta}>स्टूडियो खोलें →</Link></article>
+      <article style={card}><h2>अखबार बनाने का स्टूडियो</h2><p style={muted}>असली अखबार जैसा पेज बनाएँ, कॉलम और फोटो लगाएँ, अलग आकार चुनें और PDF निकालें।</p><Link href="/newspaper-editor" style={cta}>अखबार एडिटर खोलें →</Link></article>\n      <article style={card}><h2>मेरा न्यूज़ स्टूडियो</h2><p style={muted}>न्यूज़ स्क्रिप्ट, कैमरा, वीडियो और YouTube टूल।</p><Link href="/studio" style={cta}>स्टूडियो खोलें →</Link></article>
       {profile?.role === "admin" && <article style={card}><h2>LIVE NEWS VIRTUAL STUDIO</h2><p style={muted}>केवल Admin के लिए: कैमरा, वर्चुअल बैकग्राउंड, न्यूज़ ग्राफिक्स और रिकॉर्डिंग।</p><Link href="/live-studio" style={cta}>लाइव स्टूडियो खोलें →</Link></article>}
       <article style={card}><h2>मेरा प्लान</h2><p style={muted}>आपका प्लान: {profile?.plan??"free"} · उपलब्ध वीडियो क्रेडिट: {profile?.credits_balance??"SQL सेटअप बाकी"}</p><span style={tag}>{(profile?.plan??"free").toUpperCase()}</span></article>
       <article style={card}><h2>वीडियो ब्रांडिंग</h2><p style={muted}>अपने लोगो, ZARA लोगो या हर वीडियो पर अलग चयन की सेटिंग सेव करें।</p><BrandSettings userId={user.id} initialChoice={profile?.branding_choice??"choice"}/></article>
