@@ -30,3 +30,11 @@ The project is being separated by responsibility. Keep feature code out of the r
 ## Current implementation status
 
 The service catalog, subscription domain types/status helpers, shared button and design tokens are foundational modules. Login, database persistence, verified payments, automatic expiry reminders and per-user subscription enforcement are not yet implemented.
+
+
+## Subscription extension flow
+
+`lib/subscriptions/extend.ts` calculates date extension without discarding unused days.
+`lib/subscriptions/activate.ts` prepares activation for exactly one user and one service, and rejects unverified payments or mismatched existing records.
+
+The application must still provide a trusted server route that verifies payment, reads the matching user/service record, calls the activation helper, and saves the result in a database transaction. This repository currently has no Firebase/Auth/Firestore configuration or payment verification integration, so the helper is not yet connected to live user accounts or persistent storage. Do not expose this helper through a public client-side action.
