@@ -2,6 +2,7 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:
 import type { NextResponse } from "next/server";
 
 export type YouTubeTokens = {
+  user_id: string;
   access_token: string;
   refresh_token?: string;
   expires_at: number;
