@@ -13,7 +13,7 @@ function captionDraft(topic: string, pageName: string) {
   return {
     title: clean.length > 70 ? clean.slice(0, 67).trimEnd() + "..." : clean,
     caption: (pageName ? pageName + " की ओर से: " : "") + clean + "\n\nअधिक जानकारी के लिए हमसे संपर्क करें।",
-    hashtags: "#ZARAAIStudio " + [...new Set((clean.match(/[\\p{L}\\p{N}]+/gu) || []).filter(word => word.length > 2))].slice(0, 5).map(word => "#" + word.replace(/[^\\p{L}\\p{N}]/gu, "")).join(" "),
+    hashtags: "#ZARAAIStudio " + [...new Set((clean.match(/[\p{L}\p{N}]+/gu) || []).filter(word => word.length > 2))].slice(0, 5).map(word => "#" + word.replace(/[^\p{L}\p{N}]/gu, "")).join(" "),
   };
 }
 
