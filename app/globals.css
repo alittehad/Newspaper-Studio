@@ -72,3 +72,52 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 
 /* Meta OAuth and cloud scheduler */
 .meta-connect-panel{display:grid;gap:12px}.meta-connect-link{display:inline-flex;width:max-content;max-width:100%;text-decoration:none;align-items:center;justify-content:center;margin-top:8px}.meta-connected-list{display:grid;gap:8px}.meta-connected-list>.social-account-row{margin:0}.poster-account-list{display:grid;gap:5px;color:#4d8065;font-size:10px}.poster-local-status.published{color:#21834b}.poster-local-status.failed{color:#b64040}.poster-local-status.cancelled{color:#818897}.poster-local-status.pending{color:#9a6a27}.poster-local-status.publishing{color:#3c70a9}
+
+
+/* ZARA AI STUDIO — black & gold premium theme */
+:root { color-scheme: dark; }
+html, body { background:#090909 !important; color:#f5ead0 !important; }
+body { background:#090909 !important; }
+.zara-auth-page { min-height:100vh; display:grid; place-items:center; padding:24px; background:radial-gradient(ellipse at 50% 0%,#30230b 0%,#11100d 38%,#070707 78%) !important; color:#f6e7bd !important; }
+.zara-auth-card { width:min(100%,440px); padding:30px; border:1px solid #b58a32 !important; border-radius:22px !important; background:linear-gradient(145deg,#191713,#0b0b0a) !important; color:#f6e7bd !important; box-shadow:0 18px 60px #000a,0 0 24px #c99b3518 !important; }
+.zara-auth-card h1,.zara-auth-card p,.zara-auth-card label,.zara-auth-card small { color:#f2e5c5 !important; }
+.zara-auth-card input { background:#10100e !important; color:#fff3d1 !important; border:1px solid #806326 !important; border-radius:12px !important; }
+.zara-auth-mark,.social-brand-mark { background:linear-gradient(135deg,#f3d47b,#9b6b16) !important; color:#171006 !important; border:1px solid #e5c36a !important; }
+.zara-auth-switch { color:#e7c36d !important; }
+.social-app,.yt-app { background:#090909 !important; color:#f4e7c6 !important; }
+.social-topbar,.yt-topbar { background:#11100d !important; border-color:#5c471d !important; }
+.social-brand,.yt-brand { color:#f5e7c3 !important; }
+.social-brand b,.yt-brand b,.social-eyebrow,.yt-eyebrow { color:#e2bd61 !important; }
+.social-hero,.yt-hero { background:radial-gradient(ellipse at top,#2a210f 0%,#11100d 52%,#090909 100%) !important; color:#f5e7c3 !important; }
+.social-hero p,.yt-hero p,.social-heading p,.yt-welcome-row p { color:#b9aa86 !important; }
+.social-shell,.yt-layout { color:#f5e7c3 !important; }
+.social-sidebar,.yt-sidebar,.social-card,.yt-panel,.yt-stat-card,.social-service-card,.social-coming-soon,.yt-roadmap-grid article { background:linear-gradient(145deg,#1b1914,#10100e) !important; border:1px solid #8b6928 !important; color:#f5e7c3 !important; border-radius:17px !important; }
+.social-nav,.yt-nav-item { color:#c7b994 !important; }
+.social-nav.active,.yt-nav-item.active { background:#4b3815 !important; color:#ffdc82 !important; border:1px solid #bd9137 !important; }
+.social-card-title h3,.social-service-card b,.yt-panel-heading h3,.yt-stat-card strong,.social-heading h2,.yt-welcome-row h2 { color:#f7e8c3 !important; }
+.social-card-title p,.social-service-card small,.social-sidebar-note p,.social-coming-soon small,.yt-stat-card span,.yt-stat-card small,.yt-panel-heading p { color:#b5a783 !important; }
+.social-icon,.social-service-symbol,.yt-panel-icon { background:#4a3715 !important; color:#f1cf75 !important; border:1px solid #9c762c !important; }
+.social-service-card em,.social-preview-copy p { color:#e8c56d !important; }
+.social-service-card:hover { border-color:#f0cd6b !important; box-shadow:0 8px 26px #c49a3020 !important; }
+.social-primary,.social-secondary,.yt-primary-button { background:linear-gradient(135deg,#f0d27b,#a97920) !important; color:#171108 !important; border:1px solid #f5d987 !important; border-radius:12px !important; }
+.social-secondary { background:#3c2d12 !important; color:#f4d47e !important; }
+.social-field,.social-format-row label,.yt-form-grid label,.yt-trim-controls label { color:#e8d9b4 !important; }
+.social-field input,.social-field textarea,.yt-form-grid input,.yt-form-grid textarea,.yt-form-grid select,.yt-script-result textarea { background:#10100e !important; color:#f8ebcb !important; border:1px solid #765a25 !important; border-radius:10px !important; }
+.social-platform,.social-preview,.social-connected-row,.yt-connected-row { background:#12110e !important; border-color:#705522 !important; color:#f5e7c3 !important; }
+.social-platform.selected.insta,.social-platform.selected.face { background:#332710 !important; border-color:#d2a746 !important; }
+.social-preview-copy { color:#e5d6b3 !important; }
+.social-preview-art { border-top:1px solid #a98230 !important; }
+.social-not-ready,.social-setup-box,.yt-footnote,.yt-pending-note { background:#211a0c !important; border:1px solid #856321 !important; color:#e7cc8d !important; border-radius:12px !important; }
+.social-notice,.yt-message.success { background:#29200d !important; border:1px solid #98752c !important; color:#f1d88f !important; }
+.social-status,.social-free,.yt-free-label { background:#35290f !important; color:#f1d27c !important; border:1px solid #8d6a25 !important; }
+.social-coming-soon span { background:#30250f !important; color:#e7cc8b !important; }
+.social-sidebar-note,.yt-sidebar-note,.yt-connect-cta { background:#201a0e !important; color:#ead9b0 !important; }
+.yt-outline-button,.yt-hero-pills span { background:#17150f !important; color:#e9d8ad !important; border-color:#80632a !important; }
+.yt-dropzone,.yt-trim-file { background:#20180b !important; color:#f0d17b !important; border-color:#a17b2c !important; }
+.yt-roadmap-grid p,.yt-form-footer small,.yt-trim-hint,.yt-trim-status { color:#c2b28e !important; }
+.yt-progress { background:#3a2d15 !important; }
+.yt-progress i { background:linear-gradient(90deg,#a9781e,#f2d37b) !important; }
+.zara-user-bar { background:#11100d !important; color:#f3dfad !important; border-bottom:1px solid #80632a !important; }
+.zara-user-bar button { background:#3b2b10 !important; color:#f5d783 !important; border:1px solid #a17a2b !important; border-radius:10px !important; }
+.social-footer,.yt-footer { color:#a99a76 !important; }
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible { outline:2px solid #f1ce70 !important; outline-offset:3px; }
