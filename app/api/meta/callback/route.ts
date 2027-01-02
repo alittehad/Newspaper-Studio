@@ -30,12 +30,21 @@ export async function GET(request: Request) {
   const appId = process.env.META_APP_ID;
   const appSecret = process.env.META_APP_SECRET;
   const redirectUri = process.env.META_REDIRECT_URI;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!appId || !appSecret || !redirectUri) return fail("Meta App की environment settings अधूरी हैं।");
+  if (!supabaseUrl || !serviceRoleKey) return fail("Supabase server settings अधूरी हैं।");
 
   try {
-    const supabase = await createSupabaseServerClient();
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return fail("लॉगिन सत्र समाप्त हो गया। फिर से लॉगिन करके जोड़ें।");
+    // Verify the signed-in user with their normal session before using the
+    // service-role client. The service-role key is only used on this server.
+    const sessionClient = await createSupabaseServerClient();
+    const { data: { user }, error: userError } = await sessionClient.auth.getUser();
+    if (userError || !user) return fail("लॉगिन सत्र समाप्त हो गया। फिर से लॉगिन करके जोड़ें।");
+
+    const admin = createClient(supabaseUrl, serviceRoleKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
 
     const tokenUrl = new URL("https://graph.facebook.com/v27.0/oauth/access_token");
     tokenUrl.searchParams.set("client_id", appId);
@@ -63,7 +72,7 @@ export async function GET(request: Request) {
     if (!pagesResponse.ok || !pagesData.data?.length) throw new Error(pagesData.error?.message || "कोई प्रबंधित Facebook Page नहीं मिला।");
 
     for (const page of pagesData.data) {
-      const { error } = await supabase.from("meta_connected_accounts").upsert({
+      const { error } = await admin.from("meta_connected_accounts").upsert({
         user_id: user.id,
         page_id: page.id,
         page_name: page.name,
