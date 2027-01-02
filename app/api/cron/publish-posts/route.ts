@@ -27,6 +27,32 @@ async function graphPost(path: string, token: string, fields: Record<string, str
   return result.id;
 }
 
+async function waitForInstagramContainer(containerId: string, token: string) {
+  // Instagram processes uploaded media asynchronously. Poll briefly instead of
+  // assuming that a fixed five-second delay means the media is ready.
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const url = new URL("https://graph.facebook.com/v27.0/" + containerId);
+    url.searchParams.set("fields", "status_code,status");
+    url.searchParams.set("access_token", token);
+    const response = await fetch(url);
+    const result = await response.json() as {
+      status_code?: string; status?: string; error?: { message?: string };
+    };
+    if (!response.ok || result.error) {
+      throw new Error(result.error?.message || "Instagram media status check failed.");
+    }
+    if (result.status_code === "FINISHED") return;
+    if (result.status_code === "ERROR" || result.status_code === "EXPIRED") {
+      throw new Error(result.status || "Instagram media processing failed.");
+    }
+    if (result.status_code !== "IN_PROGRESS" && result.status_code !== "PUBLISHED") {
+      throw new Error("Instagram returned an unknown media status.");
+    }
+    await new Promise(resolve => setTimeout(resolve, 1000));
+  }
+  throw new Error("Instagram media is still processing. Please retry this post.");
+}
+
 async function publish(post: DuePost, account: { page_id: string; instagram_user_id: string | null; encrypted_access_token: string }) {
   const token = decryptMetaToken(account.encrypted_access_token);
   if (post.platform === "facebook") {
@@ -38,8 +64,7 @@ async function publish(post: DuePost, account: { page_id: string; instagram_user
   const containerId = await graphPost(account.instagram_user_id + "/media", token, {
     image_url: post.image_url, caption: post.caption,
   });
-  // Instagram may need a short processing interval before publish.
-  await new Promise(resolve => setTimeout(resolve, 5000));
+  await waitForInstagramContainer(containerId, token);
   return graphPost(account.instagram_user_id + "/media_publish", token, { creation_id: containerId });
 }
 
@@ -64,7 +89,8 @@ async function runPublisher(request: Request) {
       const { data: locked, error: lockError } = await supabase.from("scheduled_posts")
         .update({ status: "publishing", updated_at: new Date().toISOString() })
         .eq("id", post.id).eq("status", "pending").select("id").maybeSingle();
-      if (lockError || !locked) continue;
+      if (lockError) throw lockError;
+      if (!locked) continue;
 
       try {
         const { data: account, error: accountError } = await supabase.from("meta_connected_accounts")
@@ -72,17 +98,19 @@ async function runPublisher(request: Request) {
           .eq("id", post.account_id).eq("user_id", post.user_id).single();
         if (accountError || !account) throw new Error("Connected Meta account not found.");
         const publishedId = await publish(post, account);
-        await supabase.from("scheduled_posts").update({
+        const { error: updateError } = await supabase.from("scheduled_posts").update({
           status: "published", published_id: publishedId, last_error: null,
           updated_at: new Date().toISOString(),
         }).eq("id", post.id);
+        if (updateError) throw updateError;
         results.push({ id: post.id, status: "published" });
       } catch (error) {
         const message = error instanceof Error ? error.message : "Unknown publishing error";
-        await supabase.from("scheduled_posts").update({
+        const { error: updateError } = await supabase.from("scheduled_posts").update({
           status: "failed", last_error: message.slice(0, 1000),
           updated_at: new Date().toISOString(),
         }).eq("id", post.id);
+        if (updateError) throw updateError;
         results.push({ id: post.id, status: "failed", message });
       }
     }
